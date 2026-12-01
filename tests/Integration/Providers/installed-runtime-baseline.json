@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "6191a1c9756a59a9efc540eed44d79e12df37c3d",
+                "commit": "636f5162b5e3d84d2c894d6bfa0511e4581cdc82",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "33c523c82a5966ae43d42d30b044b40606e13663f51d1407eade03fc1cbb84a9",
                     "Providers/InsightsServiceProvider.php": "5b1ee318266adb41ab5f074cbae5523cb6f975959ea08c63ec4fc942d68cb20c",
@@ -96,7 +96,6 @@
                         "rollup_overview_min_days": 7,
                         "rollup_rebuild_days": 30,
                         "route_prefix": "capell/insights",
-                        "screenshot_fixtures_enabled": false,
                         "session_timeout_minutes": 30,
                         "signed_beacon_ttl_minutes": 60,
                         "site_timezones": [],
@@ -165,7 +164,6 @@
                     "capell-insights.rollup_overview_min_days",
                     "capell-insights.rollup_rebuild_days",
                     "capell-insights.route_prefix",
-                    "capell-insights.screenshot_fixtures_enabled",
                     "capell-insights.session_timeout_minutes",
                     "capell-insights.signed_beacon_ttl_minutes",
                     "capell-insights.site_timezones",
@@ -1197,7 +1195,6 @@
                         "rollup_overview_min_days": 7,
                         "rollup_rebuild_days": 30,
                         "route_prefix": "capell/insights",
-                        "screenshot_fixtures_enabled": false,
                         "session_timeout_minutes": 30,
                         "signed_beacon_ttl_minutes": 60,
                         "site_timezones": [],
@@ -1266,7 +1263,6 @@
                     "capell-insights.rollup_overview_min_days",
                     "capell-insights.rollup_rebuild_days",
                     "capell-insights.route_prefix",
-                    "capell-insights.screenshot_fixtures_enabled",
                     "capell-insights.session_timeout_minutes",
                     "capell-insights.signed_beacon_ttl_minutes",
                     "capell-insights.site_timezones",

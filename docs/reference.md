@@ -97,6 +97,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `BuildTopActionsQueryAction`
 - `BuildTrendingPagesQueryAction`
 - `CanRecordForInsightsVisitAction`
+- `CanRecordInsightsForSiteAction`
 - `CreateInsightsVisitAction`
 - `ExportInsightsDigestCsvAction`
 - `GetInsightsTrackerScriptAction`
@@ -120,6 +121,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `ResolveInsightsHashSaltAction`
 - `ResolveInsightsRuntimeSettingsAction`
 - `ResolveInsightsSampleRateAction`
+- `ResolveInsightsSiteAction`
 - `ResolveInsightsSiteTimezoneAction`
 - `UpdateInsightsConsentAction`
 - `ValidateInsightsBeaconRequestAction`

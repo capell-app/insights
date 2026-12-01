@@ -58,7 +58,7 @@ final class RecordInsightsEventsAction
 
             $visit = $this->resolveVisit($visitUuid, $request, $consentRegion, $startNewSession, $recordableEvents[0]['data']->url, $referrerUrl);
 
-            if (! $visit instanceof InsightsVisit || ! CanRecordForInsightsVisitAction::run($visit)) {
+            if (! $visit instanceof InsightsVisit || ! CanRecordForInsightsVisitAction::run($visit, $request)) {
                 return collect();
             }
 
@@ -141,6 +141,15 @@ final class RecordInsightsEventsAction
     }
 
     /**
+     * Whether the visit was made on a different site from the one this request was resolved to,
+     * such as the root site of a host whose /fr site the visitor has now opened.
+     */
+    public function isVisitForAnotherSite(InsightsVisit $visit, Request $request): bool
+    {
+        return $visit->site_id !== null && $this->hasTrustedSite($request) && ! $this->visitBelongsToTrustedSite($visit, $request);
+    }
+
+    /**
      * Known crawlers, preview fetchers and speculative (prefetch/prerender) loads are not visitors.
      */
     private function isAutomatedRequest(Request $request): bool
@@ -160,11 +169,23 @@ final class RecordInsightsEventsAction
 
     private function resolveVisit(?string $visitUuid, ?Request $request, ?InsightsConsentRegion $consentRegion, bool $startNewSession, ?string $landingUrl = null, ?string $referrerUrl = null): ?InsightsVisit
     {
+        // A visitor's request records only on a known, enabled, unprotected site. A visit with no
+        // site, such as one from before sites were recorded, does not get round that.
+        if ($request instanceof Request && ! $this->hasTrustedSite($request)) {
+            return null;
+        }
+
         if ($visitUuid !== null && trim($visitUuid) !== '') {
             $visit = InsightsVisit::query()
                 ->where('uuid', $visitUuid)
                 ->lockForUpdate()
                 ->first();
+
+            if ($visit instanceof InsightsVisit && $request instanceof Request && $this->isVisitForAnotherSite($visit, $request)) {
+                // Sites on one host share the visit cookie. A visitor who moves to another of
+                // them starts a visit there, keeping their consent decision as a new session does.
+                return $startNewSession ? $this->startNextSessionVisit($visit, $request, $landingUrl, $referrerUrl) : null;
+            }
 
             if ($visit instanceof InsightsVisit && $visit->site_id !== null && $request instanceof Request && ! $this->visitBelongsToTrustedSite($visit, $request)) {
                 return null;

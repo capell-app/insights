@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Torann\GeoIP\GeoIP;
 
 beforeEach(function (): void {
+    // Insights records nothing for a host that is no live site, so the test host is one.
+    $this->serveTestHostSite();
     config()->set('capell-insights.default_consent_region', InsightsConsentRegion::UkOrEurope->value);
     config()->set('geoip.service');
 
@@ -234,7 +236,8 @@ it('stores hmac visitor hashes when visitor data hashing is enabled', function (
         ->where('visit_id', $visit->getKey())
         ->firstOrFail();
 
-    $resolvedSalt = ResolveInsightsHashSaltAction::run();
+    // The salt is the visit's site's own, so one browser hashes differently on each site.
+    $resolvedSalt = ResolveInsightsHashSaltAction::run($visit->site_id);
     throw_unless(is_string($resolvedSalt), RuntimeException::class, 'Expected Insights to resolve a visitor hash salt.');
     $expectedIpHash = hash_hmac('sha256', '203.0.113.50', $resolvedSalt);
     $expectedUserAgentHash = hash_hmac('sha256', 'Capell Consent Test Browser', $resolvedSalt);
@@ -270,7 +273,7 @@ it('derives visitor hash salt from the application key when no private salt is c
         ->where('uuid', $visitUuid)
         ->firstOrFail();
 
-    $derivedSalt = ResolveInsightsHashSaltAction::run();
+    $derivedSalt = ResolveInsightsHashSaltAction::run($visit->site_id);
     throw_unless(is_string($derivedSalt), RuntimeException::class, 'Expected Insights to derive a visitor hash salt from the application key.');
 
     expect($visit->ip_hash)->toBe(hash_hmac('sha256', '203.0.113.51', $derivedSalt))

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Http\Controllers;
 
+use Capell\Core\Models\Site;
 use Capell\Insights\Actions\RequireSameOriginConsentRequestAction;
 use Capell\Insights\Actions\ResolveConsentRegionAction;
+use Capell\Insights\Actions\ResolveInsightsSiteAction;
 use Capell\Insights\Actions\UpdateInsightsConsentAction;
 use Capell\Insights\Data\InsightsConsentData;
 use Capell\Insights\Enums\InsightsConsentCategory;
@@ -39,6 +41,7 @@ class InsightsConsentController
             'categories.preferences' => ['boolean'],
         ]);
 
+        ResolveInsightsSiteAction::run($request);
         $region = ResolveConsentRegionAction::run();
         $status = InsightsConsentStatus::from((string) $validated['status']);
 
@@ -49,15 +52,31 @@ class InsightsConsentController
         }
 
         $consentData = $this->consentDataForStatus($status, $validated);
+
+        // A host that is no enabled site, or a site behind an access policy, keeps no visit and
+        // no decision. The answer still lets the banner close.
+        if (! $request->attributes->get('site') instanceof Site) {
+            return response()->json([
+                'visit_id' => null,
+                'enabled_categories' => $this->enabledCategories($consentData),
+            ]);
+        }
+
         $consent = UpdateInsightsConsentAction::run($request, $consentData, $status, $region);
 
         return response()->json([
             'visit_id' => $consent->visit?->uuid,
-            'enabled_categories' => array_map(
-                static fn (InsightsConsentCategory $category): string => $category->value,
-                $consent->categories->enabledCategories(),
-            ),
+            'enabled_categories' => $this->enabledCategories($consent->categories),
         ]);
+    }
+
+    /** @return list<string> */
+    private function enabledCategories(InsightsConsentData $data): array
+    {
+        return array_values(array_map(
+            static fn (InsightsConsentCategory $category): string => $category->value,
+            $data->enabledCategories(),
+        ));
     }
 
     /**

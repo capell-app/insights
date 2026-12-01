@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Actions;
 
+use Capell\Core\Enums\ConsentDecision;
+use Capell\Core\Models\Site;
 use Capell\Insights\Data\InsightsBeaconData;
 use Capell\Insights\Data\InsightsEventData;
 use Capell\Insights\Data\InsightsRequestContextData;
@@ -27,17 +29,29 @@ final class IngestInsightsBeaconAction
     {
         $recordEvents = resolve(RecordInsightsEventsAction::class);
 
-        if ($recordEvents->shouldIgnoreRequest($request) || ! $this->shouldSample($data, $request)) {
+        if (! ResolveInsightsRuntimeSettingsAction::run()->enabled || $recordEvents->shouldIgnoreRequest($request) || ! $this->shouldSample($data, $request)) {
+            return null;
+        }
+
+        ResolveInsightsSiteAction::run($request);
+
+        // A host that is no enabled site, or a site behind an access policy, records nothing,
+        // even for a visit the browser already holds.
+        if (! $request->attributes->get('site') instanceof Site) {
+            return null;
+        }
+
+        // A queued beacon is recorded from a rebuilt request that carries none of the visitor's
+        // cookies, so a consent manager's refusal is asked for here, against the site the
+        // request was placed on, while the request still has them.
+        if (ResolveInsightsAnalyticsDecisionAction::run($request) === ConsentDecision::Denied) {
             return null;
         }
 
         $data = $data->withVisitUuid($this->callerBoundVisitUuid($data->visitUuid, $request));
 
-        if ($this->canQueue($data)) {
-            ProcessInsightsBeaconJob::dispatch(
-                $data->forQueue(),
-                InsightsRequestContextData::fromRequest($request),
-            )->afterCommit();
+        if ($this->canQueue($data, $request)) {
+            dispatch(new ProcessInsightsBeaconJob($data->forQueue(), InsightsRequestContextData::fromRequest($request)))->afterCommit();
 
             return null;
         }
@@ -99,7 +113,7 @@ final class IngestInsightsBeaconAction
         return hash_equals($visit->ip_hash, $ipHash) && hash_equals($visit->user_agent_hash, $userAgentHash) ? $visitUuid : null;
     }
 
-    private function canQueue(InsightsBeaconData $data): bool
+    private function canQueue(InsightsBeaconData $data, Request $request): bool
     {
         if ($data->visitUuid === null || config('capell-insights.ingest.queue_enabled', true) !== true) {
             return false;
@@ -107,7 +121,13 @@ final class IngestInsightsBeaconAction
 
         $visit = InsightsVisit::query()
             ->where('uuid', $data->visitUuid)
-            ->first(['id', 'last_seen_at']);
+            ->first(['id', 'site_id', 'last_seen_at']);
+
+        // A visit on another site of this host starts a new visit here, which only the request can
+        // hand back to the browser, so it is not queued.
+        if ($visit instanceof InsightsVisit && resolve(RecordInsightsEventsAction::class)->isVisitForAnotherSite($visit, $request)) {
+            return false;
+        }
 
         if (! $visit instanceof InsightsVisit || ! $visit->last_seen_at instanceof CarbonImmutable) {
             return true;

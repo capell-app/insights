@@ -179,7 +179,6 @@
         "publicSurface": {
             "routeNames": [
                 "GET /capell/insights/consent-policy (capell-insights.consent-policy)",
-                "GET /screenshot-fixtures/insights/{screen}",
                 "POST /capell/insights/consent (capell-insights.consent)",
                 "POST /capell/insights/events (capell-insights.events)"
             ],

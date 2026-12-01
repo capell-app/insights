@@ -17,6 +17,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+// Insights records nothing for a host that is no live site, so the test host is one.
+beforeEach(function (): void {
+    $this->serveTestHostSite();
+});
+
 /** @return array<string, string> */
 function integrityPageView(string $url = 'https://example.test/'): array
 {

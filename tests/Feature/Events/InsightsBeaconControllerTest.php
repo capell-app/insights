@@ -17,6 +17,11 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 
+// Insights records nothing for a host that is no live site, so the test host is one.
+beforeEach(function (): void {
+    $this->serveTestHostSite();
+});
+
 it('does not store a uk or europe event without insights consent', function (): void {
     $visit = InsightsVisit::factory()->create([
         'consent_region' => InsightsConsentRegion::UkOrEurope,
@@ -217,10 +222,10 @@ it('stores an outside-region page view with default settings', function (): void
     expect(InsightsEvent::query()->count())->toBe(1);
 });
 
-it('returns no content for a first outside-region event without an existing visit id', function (): void {
+it('returns no content and starts no visit for a first outside-region event from a host that is no site', function (): void {
     config()->set('capell-insights.default_consent_region', InsightsConsentRegion::OutsideUkOrEurope->value);
 
-    $this->postJson(route('capell-insights.events'), [
+    $this->withHeader('Origin', 'http://unknown.example')->postJson('http://unknown.example/capell/insights/events', [
         'visit_id' => null,
         'events' => [
             pageViewEvent(),

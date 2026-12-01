@@ -40,7 +40,7 @@ final class UpdateInsightsConsentAction
             'consent_region' => $region,
             'status' => $status,
             'categories' => $data,
-            'policy_version' => $this->policyVersion(),
+            'policy_version' => ResolveInsightsRuntimeSettingsAction::run()->policyVersion,
             'terms_accepted_at' => $acceptedTerms ? now()->toImmutable() : null,
             'decided_at' => now()->toImmutable(),
             'ip_hash' => $this->hashVisitorValue($request->ip(), $visit->site_id),
@@ -77,7 +77,9 @@ final class UpdateInsightsConsentAction
                 ->where('uuid', $visitUuid)
                 ->first();
 
-            if ($visit instanceof InsightsVisit) {
+            // A visit on another site of this host stays with that site: the decision starts a
+            // visit on this one.
+            if ($visit instanceof InsightsVisit && ! resolve(RecordInsightsEventsAction::class)->isVisitForAnotherSite($visit, $request)) {
                 return $visit;
             }
         }
@@ -98,11 +100,6 @@ final class UpdateInsightsConsentAction
         $salt = $this->hashSalt($siteId);
 
         return $salt === null ? null : hash_hmac('sha256', $value, $salt);
-    }
-
-    private function policyVersion(): string
-    {
-        return ResolveInsightsRuntimeSettingsAction::run()->policyVersion;
     }
 
     private function hashSalt(?int $siteId): ?string

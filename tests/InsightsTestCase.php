@@ -7,6 +7,8 @@ namespace Capell\Insights\Tests;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Admin\Providers\AdminServiceProvider;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Site;
+use Capell\Core\Models\SiteDomain;
 use Capell\Frontend\Contracts\SettingsMigrationProviderInterface;
 use Capell\Frontend\Providers\FrontendServiceProvider;
 use Capell\Insights\Providers\InsightsServiceProvider;
@@ -53,6 +55,15 @@ class InsightsTestCase extends AbstractTestCase
             $insightsSettingsMigrationProvider->getSettingMigrations(),
             $insightsSettingsMigrationProvider->path(),
         );
+    }
+
+    /**
+     * Places the test host, http://localhost, on a live site. Insights records nothing for a
+     * request from a host that is no site, so a test of what the routes record needs one.
+     */
+    public function serveTestHostSite(): Site
+    {
+        return SiteDomain::factory()->createOne(['domain' => 'localhost', 'scheme' => 'http', 'path' => null])->site;
     }
 
     /**
