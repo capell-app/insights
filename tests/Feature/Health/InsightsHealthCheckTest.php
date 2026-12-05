@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Capell\Core\Data\Diagnostics\DoctorCheckResultData;
 use Capell\Frontend\Support\Render\RenderHookRegistry;
 use Capell\Insights\Health\InsightsHealthCheck;
+use Capell\Insights\Models\InsightsConsent;
+use Capell\Insights\Models\InsightsEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
@@ -16,7 +18,7 @@ it('reports a compatible capell api version', function (): void {
 it('runs real diagnostics returning check results', function (): void {
     $results = InsightsHealthCheck::runDiagnostics();
 
-    expect($results)->toHaveCount(6)
+    expect($results)->toHaveCount(7)
         ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
 });
 
@@ -120,4 +122,30 @@ it('passes the visitor hash secret check when the salt is derived from the appli
 
     expect($check->hasSecureVisitorHashSecret())->toBeTrue()
         ->and($check->visitorHashSecretCheck()->passed)->toBeTrue();
+});
+
+it('fails when visitors who accepted analytics have recorded no events', function (): void {
+    // The tracker sends a page view as soon as a visitor accepts, so consented visits with no
+    // event at all mean the events endpoint answered 204 and dropped them.
+    $consents = InsightsConsent::factory()->count(3)->create(['decided_at' => now()->subHours(3)->toImmutable()]);
+    $check = new InsightsHealthCheck;
+
+    expect($check->consentedVisitsRecordingCheck()->passed)->toBeFalse()
+        ->and($check->consentedVisitsRecordingCheck()->message)->toContain('3')
+        ->and(InsightsHealthCheck::passed())->toBeFalse();
+
+    InsightsEvent::factory()->create(['visit_id' => $consents->first()->visit_id]);
+
+    expect($check->consentedVisitsRecordingCheck()->passed)->toBeTrue();
+});
+
+it('ignores declined, fresh and too few consented visits when checking recording', function (): void {
+    InsightsConsent::factory()->count(2)->create(['decided_at' => now()->subHours(3)->toImmutable()]);
+    InsightsConsent::factory()->count(3)->create(['decided_at' => now()->subMinutes(5)->toImmutable()]);
+    InsightsConsent::factory()->count(3)->create([
+        'decided_at' => now()->subHours(3)->toImmutable(),
+        'categories' => ['essential' => true, 'insights' => false, 'marketing' => false, 'preferences' => false],
+    ]);
+
+    expect(new InsightsHealthCheck()->consentedVisitsRecordingCheck()->passed)->toBeTrue();
 });

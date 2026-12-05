@@ -6,6 +6,7 @@ use Capell\Core\Facades\CapellCore;
 use Capell\Insights\Actions\ResolveInsightsHashSaltAction;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
+use Capell\Insights\Health\InsightsHealthCheck;
 use Capell\Insights\Models\InsightsConsent;
 use Capell\Insights\Models\InsightsVisit;
 use Carbon\CarbonImmutable;
@@ -404,4 +405,42 @@ it('still mirrors a decision made on the Insights fallback banner', function ():
     ])->assertOk();
 
     expect(DB::table('privacy_consent_records')->where('category', 'analytics')->value('decision'))->toBe('granted');
+});
+
+it('records consent from requests the events endpoint ignores without tripping the recording health check', function (array $headers, ?string $ignoredIp): void {
+    // an ignored request (a headless sweep, an office address on ignored_ips) has its
+    // beacons dropped. Its consent is still proof of a person's decision and is kept, but its
+    // visit carries no measurement weight so the consented-visit health check does not count it.
+    if ($ignoredIp !== null) {
+        config()->set('capell-insights.ignored_ips', [$ignoredIp]);
+    }
+
+    $this->travelTo(now()->subHours(3));
+
+    foreach (range(1, 3) as $attempt) {
+        $this->withHeaders($headers)
+            ->withServerVariables(['REMOTE_ADDR' => '198.51.100.' . $attempt])
+            ->postJson(route('capell-insights.consent'), [
+                'status' => InsightsConsentStatus::AcceptedAll->value,
+            ])
+            ->assertOk();
+        $this->flushHeaders();
+        $this->withHeader('Sec-Fetch-Site', 'same-origin');
+        $this->withCookies([]);
+    }
+
+    $this->travelBack();
+
+    expect(InsightsConsent::query()->count())->toBe(3)
+        ->and(InsightsConsent::query()->first()?->categories->insights)->toBeTrue()
+        ->and(new InsightsHealthCheck()->consentedVisitsRecordingCheck()->passed)->toBeTrue();
+})->with([
+    'person on an ignored office range' => [['User-Agent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15'], '198.51.100.*'],
+    'headless browser' => [['User-Agent' => 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 HeadlessChrome/131.0.0.0 Safari/537.36'], null],
+]);
+
+it('counts a consenting visitor who is not ignored as a measured visit', function (): void {
+    $this->postJson(route('capell-insights.consent'), ['status' => InsightsConsentStatus::AcceptedAll->value])->assertOk();
+
+    expect((float) InsightsVisit::query()->sole()->sample_weight)->toBeGreaterThan(0.0);
 });

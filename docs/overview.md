@@ -14,8 +14,8 @@ Insights is Capell's first-party web analytics package. It records page views, c
 
 ## Your screens
 
-- **Insights**: the Monitoring page for overview statistics, live activity, popular and trending pages, recent journeys, top actions, and acquisition sources.
-- **Dashboard**: can also show the Insights reporting widgets and overview statistics. The **Marketing** workspace links to Insights under **Performance**.
+- **Insights**: the Reports page for Core traffic counts, popular and trending pages, daily acquisition counts, journeys, actions and funnels.
+- **Dashboard**: can also show the Recent journeys and Top actions widgets. The **Marketing** workspace links to Insights under **Performance**.
 - **Insights settings**: control tracking, consent, retention, visitor hashing and exclusions. Saved changes take effect on the next page load.
 
 ## What you can do
@@ -27,9 +27,9 @@ Insights is Capell's first-party web analytics package. It records page views, c
 
 ## Where to find it
 
-Go to **Insights** under **Monitoring** in the admin. The page requires the `View:InsightsPage` permission. Open the extension's **Insights** settings surface to change tracking and privacy behaviour.
+Go to **Insights** under **Reports** in the admin. The page requires the `View:InsightsPage` permission. Open the extension's **Insights** settings surface to change tracking and privacy behaviour.
 
-Each bundled widget is also restricted to the configured admin or super-admin roles and its dashboard visibility setting. Granting `View:InsightsPage` alone does not make a hidden widget visible. The overview, popular pages, trending pages, top actions, and acquisition widgets use the active dashboard date range and site context. **Live statistics** is installation-wide, and **Recent journeys** applies the date range but not the selected site. Those two widgets can expose paths and visit identifiers from other sites, so do not enable them for site-limited operators until the consuming application adds site scoping.
+Each bundled widget is restricted to the configured admin or super-admin roles and its dashboard visibility setting. Granting `View:InsightsPage` alone does not make a hidden widget visible. The journeys and actions widgets use the active dashboard date range and site context. Use Core’s analytics dashboard for live counts. The Insights page reads Core’s canonical counts, including retained daily rollups, while journeys, actions, funnels and the digest CSV continue to use visit-level events.
 
 ## Saved settings and deployment configuration
 

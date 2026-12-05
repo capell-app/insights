@@ -28,15 +28,15 @@ final class BuildPopularPagesQueryAction
      */
     public function handle(InsightsWindowData $window, ?int $limit = null): Collection
     {
-        /** @var Collection<int, array{path: string, url: string, page_views: int, unique_visits: int, clicks: int}> $popularPages */
+        /** @var array<int, array{path: string, url: string, page_views: int, unique_visits: int, clicks: int}> $popularPages */
         $popularPages = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('popular-pages', $window, [
+            RememberInsightsDashboardAggregateAction::windowKey('popular-pages-v2', $window, [
                 'limit' => $limit,
             ]),
-            fn (): Collection => $this->buildPopularPages($window, $limit),
+            fn (): array => $this->buildPopularPages($window, $limit)->all(),
         );
 
-        return $popularPages;
+        return collect($popularPages);
     }
 
     /**

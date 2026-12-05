@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Actions;
 
+use Capell\Core\Actions\Activity\ReadActivityRangeAction;
+use Capell\Core\Data\Activity\ActivityRangeData;
+use Capell\Core\Models\Language;
+use Capell\Core\Models\PageUrl;
 use Capell\Insights\Data\InsightsReportTableData;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Data\InsightsWorkspaceData;
@@ -11,9 +15,9 @@ use Capell\Insights\Models\InsightsEvent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
-use OverflowException;
 
 final class BuildInsightsWorkspaceAction
 {
@@ -21,34 +25,29 @@ final class BuildInsightsWorkspaceAction
     use AsObject;
 
     /** @param list<string> $funnelSteps */
-    public function handle(InsightsWindowData $window, bool $compare, string $trendMetric, array $funnelSteps = []): InsightsWorkspaceData
+    public function handle(InsightsWindowData $window, bool $showTrending, array $funnelSteps = []): InsightsWorkspaceData
     {
-        $digest = BuildInsightsDigestAction::run($window, $funnelSteps, 5);
-        $previous = $compare ? BuildInsightsOverviewStatsAction::run(new InsightsWindowData(
-            startsAt: $window->startsAt->subDays((int) $window->startsAt->startOfDay()->diffInDays($window->endsAt->startOfDay()) + 1),
-            endsAt: $window->startsAt->subMicrosecond(),
-            siteId: $window->siteId,
-            languageId: $window->languageId,
-        ))->keyBy('id') : collect();
-        $current = collect($digest->overviewStats)->keyBy('id');
+        $current = $this->counts($window);
         $metrics = [];
-        foreach (['unique-visits' => 'visitors', 'page-views' => 'page_views', 'clicks' => 'engagement'] as $id => $label) {
+        foreach (['visitorDays' => 'visitor_days', 'pageViews' => 'page_views', 'clicks' => 'engagement'] as $property => $label) {
             $metrics[] = [
                 'label' => (string) __('capell-insights::workspace.' . $label),
-                'value' => $current[$id]['value'] ?? 0,
-                'previous' => $compare ? ($previous[$id]['value'] ?? 0) : null,
+                'value' => $current->{$property},
             ];
         }
 
+        $paths = PageUrl::query()->where('site_id', $window->siteId)
+            ->whereIn('id', array_unique(array_column([...$current->topPages, ...$current->trendingPages], 'pageUrlId')))
+            ->get(['id', 'url'])->mapWithKeys(fn (PageUrl $url): array => [$url->id => $url->url]);
         $popular = new InsightsReportTableData(
             __('capell-insights::widgets.popular_pages'),
-            [__('capell-insights::widgets.path'), __('capell-insights::widgets.page_views'), __('capell-insights::widgets.unique_visits'), __('capell-insights::widgets.clicks')],
-            array_map(fn (array $row): array => [$row['path'], (string) $row['page_views'], (string) $row['unique_visits'], (string) $row['clicks']], $digest->popularPages),
+            [__('capell-insights::widgets.path'), __('capell-insights::widgets.page_views')],
+            array_map(fn (array $row): array => [(string) ($paths[$row['pageUrlId']] ?? ''), (string) $row['count']], $current->topPages),
         );
         $trending = new InsightsReportTableData(
             __('capell-insights::widgets.trending_pages'),
-            [__('capell-insights::widgets.path'), __('capell-insights::widgets.current_page_views'), __('capell-insights::widgets.previous_page_views'), __('capell-insights::widgets.change')],
-            $compare ? $this->rowsFromCollection(BuildTrendingPagesQueryAction::run($window, 5)->map(fn (array $row): array => [$row['path'], (string) $row['current_page_views'], (string) $row['previous_page_views'], '+' . $row['change']])) : [],
+            [__('capell-insights::widgets.path'), __('capell-insights::widgets.current_page_views'), __('capell-insights::workspace.minimum_gain')],
+            $showTrending ? array_map(fn (array $row): array => [(string) ($paths[$row['pageUrlId']] ?? ''), (string) $row['count'], '+' . $row['change']], $current->trendingPages) : [],
         );
         $journeys = new InsightsReportTableData(
             __('capell-insights::widgets.recent_journeys'),
@@ -62,13 +61,16 @@ final class BuildInsightsWorkspaceAction
         );
         $acquisition = new InsightsReportTableData(
             __('capell-insights::widgets.acquisition_sources'),
-            [__('capell-insights::widgets.source'), __('capell-insights::widgets.medium'), __('capell-insights::widgets.campaign'), __('capell-insights::widgets.referrer'), __('capell-insights::widgets.visits')],
-            array_map(fn (array $row): array => [$row['source'], $row['medium'], $row['campaign'], $row['referrer'], (string) $row['visits']], $digest->acquisitionSources),
+            [__('capell-insights::workspace.source_type'), __('capell-insights::widgets.source'), __('capell-insights::workspace.arrivals')],
+            array_map(fn (array $row): array => [match ($row['type']) {
+                'referrer' => __('capell-insights::workspace.source_referrer'),
+                default => __('capell-insights::workspace.source_campaign'),
+            }, $row['name'], (string) $row['count']], $current->topSources),
         );
         $funnel = new InsightsReportTableData(
             __('capell-insights::workspace.funnel'),
             [__('capell-insights::widgets.action'), __('capell-insights::workspace.visitors'), __('capell-insights::workspace.conversion_rate')],
-            array_map(fn (array $row): array => [$row['name'], (string) $row['visitors'], $row['conversion_rate'] . '%'], $digest->funnel['steps']),
+            array_map(fn (array $row): array => [$row['name'], (string) $row['visitors'], $row['conversion_rate'] . '%'], BuildFunnelConversionReportAction::run($window, $funnelSteps, 'workspace')['steps']),
         );
         $latest = InsightsEvent::query()
             ->whereBetween('occurred_at', [$window->startsAt, $window->endsAt])
@@ -77,24 +79,28 @@ final class BuildInsightsWorkspaceAction
             ->max('occurred_at');
         $latestEventAt = is_string($latest) ? CarbonImmutable::parse($latest) : null;
 
-        $trendChange = $compare ? ($current[$trendMetric]['value'] ?? 0) - ($previous[$trendMetric]['value'] ?? 0) : null;
-
-        if ($trendChange !== null && ! is_int($trendChange)) {
-            throw new OverflowException('The insight count difference exceeds the integer range.');
-        }
-
         $runtimeSettings = ResolveInsightsRuntimeSettingsAction::run();
 
         return new InsightsWorkspaceData(
-            digest: $digest,
             metrics: $metrics,
             sections: ['content' => [$popular, $trending], 'journeys' => [$journeys, $actions], 'acquisition' => [$acquisition], 'funnel' => [$funnel]],
             latestEventAt: $latestEventAt,
             stale: $latestEventAt instanceof CarbonImmutable && $latestEventAt->lessThan($window->endsAt->min(CarbonImmutable::now())->subDay()),
             trackingEnabled: $runtimeSettings->enabled,
             consentRequiredEverywhere: $runtimeSettings->requireConsentForAllRegions,
-            trendChange: $trendChange,
         );
+    }
+
+    private function counts(InsightsWindowData $window): ActivityRangeData
+    {
+        throw_if($window->siteId === null, InvalidArgumentException::class, 'Choose a site before reading Core counts.');
+        $language = $window->languageId !== null ? Language::query()->findOrFail($window->languageId)->code : null;
+
+        // Core counts whole UTC calendar days; converting a local end-of-day instant would include another day.
+        $firstDay = CarbonImmutable::parse($window->startsAt->toDateString(), 'UTC');
+        $lastDay = CarbonImmutable::parse($window->endsAt->toDateString(), 'UTC');
+
+        return resolve(ReadActivityRangeAction::class)->execute([$window->siteId], $language, $firstDay, $lastDay, 5);
     }
 
     /**

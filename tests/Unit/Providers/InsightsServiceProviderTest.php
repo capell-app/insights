@@ -12,7 +12,7 @@ use Capell\Insights\Console\Commands\PurgeInsightsDataCommand;
 use Capell\Insights\Console\Commands\RebuildInsightsDailyRollupsCommand;
 use Capell\Insights\Filament\Pages\InsightsPage;
 use Capell\Insights\Filament\Settings\InsightsSettingsSchema;
-use Capell\Insights\Filament\Widgets\LiveInsightsStatsFilamentWidget;
+use Capell\Insights\Filament\Widgets\RecentJourneysFilamentWidget;
 use Capell\Insights\Providers\InsightsServiceProvider;
 use Capell\Insights\Settings\InsightsSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
@@ -45,7 +45,7 @@ it('places insights first in monitoring navigation', function (): void {
 
 it('registers insights widgets with marketing studio', function (): void {
     expect(CapellAdmin::getDashboardFilamentWidgets(DashboardEnum::MarketingStudio))
-        ->toContain(LiveInsightsStatsFilamentWidget::class);
+        ->toContain(RecentJourneysFilamentWidget::class);
 });
 
 it('registers insights settings and extension settings surface', function (): void {

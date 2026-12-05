@@ -33,37 +33,6 @@
             ]
         },
         {
-            "id": "popular-pages-widget",
-            "title": "Popular pages widget.",
-            "package": "insights",
-            "surface": "admin",
-            "targetType": "admin-surface",
-            "target": null,
-            "required": true,
-            "url": "/admin",
-            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
-            "useCase": "An administrator identifies high-traffic pages from seeded page-view data.",
-            "screenshotPath": "packages/insights/docs/screenshots/popular-pages-widget.png",
-            "waitFor": ".fi-wi-table:has-text(\"Popular pages\")",
-            "scenario": "admin-index",
-            "beforeWait": [
-                {
-                    "type": "scrollIntoView",
-                    "selector": ".fi-section:not(.fi-collapsed) [wire\\:snapshot*=\"popular-pages-filament-widget\"]",
-                    "block": "start"
-                },
-                {
-                    "type": "waitFor",
-                    "selector": ".fi-wi-table:has-text(\"Popular pages\")"
-                },
-                {
-                    "type": "scrollIntoView",
-                    "selector": ".fi-wi-table:has-text(\"Popular pages\")",
-                    "block": "start"
-                }
-            ]
-        },
-        {
             "id": "recent-journeys-widget",
             "title": "Recent journeys widget.",
             "package": "insights",
@@ -158,49 +127,10 @@
             "useCase": "A visitor loads a real public page where the Insights tracker script is active.",
             "screenshotPath": "packages/insights/docs/screenshots/frontend-page-with-tracker-active-real.png",
             "darkScreenshotPath": "packages/insights/docs/screenshots/frontend-page-with-tracker-active-real-dark.png"
-        },
-        {
-            "id": "insights-admin-sidebar-menu-open",
-            "title": "Insights overview dashboard widgets with admin sidebar menu open.",
-            "package": "insights",
-            "surface": "admin",
-            "targetType": "admin-surface",
-            "target": null,
-            "required": false,
-            "url": "/admin",
-            "notes": "Capture the real installed Filament surface after the manifest fixture commands prepare its data and widget settings.",
-            "useCase": "An administrator reviews analytics overview stats for seeded visits and events.",
-            "screenshotPath": "packages/insights/docs/screenshots/insights-admin-sidebar-menu-open.png",
-            "beforeWait": [
-                {
-                    "type": "click",
-                    "selector": ".fi-topbar-open-collapse-sidebar-btn"
-                },
-                {
-                    "type": "waitFor",
-                    "selector": ".fi-sidebar.fi-sidebar-open"
-                },
-                {
-                    "type": "scrollIntoView",
-                    "selector": ".fi-section:not(.fi-collapsed) [wire\\:snapshot*=\"live-insights-stats-filament-widget\"]",
-                    "block": "start"
-                },
-                {
-                    "type": "waitFor",
-                    "selector": ".fi-wi-table:has-text(\"Live statistics\")"
-                },
-                {
-                    "type": "scrollIntoView",
-                    "selector": ".fi-wi-table:has-text(\"Live statistics\")",
-                    "block": "start"
-                }
-            ],
-            "waitFor": ".fi-wi-table:has-text(\"Live statistics\")",
-            "scenario": "admin-index"
         }
     ],
     "fixtureCommands": [
         "capell:screenshot-admin-fixture --package=insights",
-        "capell:screenshot-dashboard-widgets --widget=insights_overview --widget=insights_live_stats --widget=insights_popular_pages --widget=insights_recent_journeys"
+        "capell:screenshot-dashboard-widgets --widget=insights_recent_journeys --widget=insights_top_actions"
     ]
 }

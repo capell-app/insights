@@ -9,7 +9,6 @@ use Capell\Insights\Actions\BuildJourneyTimelineAction;
 use Capell\Insights\Actions\BuildPopularPagesQueryAction;
 use Capell\Insights\Actions\BuildRecentJourneysQueryAction;
 use Capell\Insights\Actions\BuildTopActionsQueryAction;
-use Capell\Insights\Actions\BuildTrendingPagesQueryAction;
 use Capell\Insights\Data\InsightsJourneyStepData;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Enums\InsightsEventType;
@@ -53,35 +52,6 @@ it('sorts popular pages by page view count descending', function (): void {
             'unique_visits' => 2,
             'clicks' => 1,
         ]);
-});
-
-it('compares trending pages with the previous equivalent window', function (): void {
-    $window = insightsReportWindow();
-    $currentVisit = InsightsVisit::factory()->create();
-    $previousVisit = InsightsVisit::factory()->create();
-
-    insightsReportEvent($currentVisit, InsightsEventType::PageView, '/rising', 'https://example.test/rising', $window->startsAt->addHour());
-    insightsReportEvent($currentVisit, InsightsEventType::PageView, '/rising', 'https://example.test/rising', $window->startsAt->addHours(2));
-    insightsReportEvent($previousVisit, InsightsEventType::PageView, '/rising', 'https://example.test/rising', $window->startsAt->subHour());
-    insightsReportEvent($currentVisit, InsightsEventType::PageView, '/new', 'https://example.test/new', $window->startsAt->addHours(3));
-
-    $summaries = BuildTrendingPagesQueryAction::run($window);
-
-    expect($summaries->pluck('path')->all())->toBe(['/rising', '/new']);
-
-    expect($summaries->firstWhere('path', '/rising'))->toMatchArray([
-        'current_page_views' => 2,
-        'previous_page_views' => 1,
-        'change' => 1,
-        'change_percentage' => 100.0,
-    ]);
-
-    expect($summaries->firstWhere('path', '/new'))->toMatchArray([
-        'current_page_views' => 1,
-        'previous_page_views' => 0,
-        'change' => 1,
-        'change_percentage' => 100.0,
-    ]);
 });
 
 it('builds an ordered journey timeline with seconds since previous step', function (): void {

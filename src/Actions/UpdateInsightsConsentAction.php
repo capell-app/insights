@@ -51,7 +51,16 @@ final class UpdateInsightsConsentAction
             'consent_region' => $region,
             'consent_status' => $status,
             'last_seen_at' => now()->toImmutable(),
-        ])->save();
+        ]);
+
+        // The decision is always kept as proof of consent, but a request the events endpoint
+        // ignores (an ignored address, a bot or headless browser, a prefetch) never records an
+        // event, so its visit carries no measurement weight and is not counted as a visitor.
+        if ($visit->wasRecentlyCreated && resolve(RecordInsightsEventsAction::class)->shouldIgnoreRequest($request)) {
+            $visit->forceFill(['sample_weight' => 0]);
+        }
+
+        $visit->save();
 
         Cookie::queue(RecordInsightsEventsAction::VISIT_COOKIE, $visit->uuid, 60 * 24 * 365);
 

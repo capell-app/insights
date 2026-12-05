@@ -86,35 +86,9 @@
             <div class="mt-4 flex flex-wrap items-center gap-4">
                 <label class="flex items-center gap-2"
                     ><x-filament::input.checkbox
-                        wire:model="compare"
-                    />{{ __('capell-insights::workspace.compare') }}</label
+                        wire:model="showTrending"
+                    />{{ __('capell-insights::workspace.show_trending') }}</label
                 >
-                <div>
-                    <label
-                        for="insights-trend"
-                        class="text-sm font-medium"
-                        >{{ __('capell-insights::workspace.trend_metric') }}</label
-                    >
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select
-                            id="insights-trend"
-                            wire:model="trendMetric"
-                        >
-                            <option value="unique-visits">
-                                {{ __('capell-insights::workspace.visitors') }}
-                            </option>
-                            <option value="page-views">
-                                {{ __('capell-insights::workspace.page_views') }}
-                            </option>
-                            <option value="clicks">
-                                {{ __('capell-insights::workspace.engagement') }}
-                            </option>
-                        </x-filament::input.select></x-filament::input.wrapper
-                    >
-                    @error('trendMetric')
-                        <p role="alert">{{ $message }}</p>
-                    @enderror
-                </div>
                 <x-filament::button
                     type="submit"
                     wire:loading.attr="disabled"
@@ -132,18 +106,19 @@
             >
                 @if ($workspace)
                     <p>{{ __('capell-insights::workspace.period', ['from' => $startsOn, 'to' => $endsOn]) }}</p>
+                    <p>{{ __('capell-insights::workspace.core_counts') }}</p>
                     @unless ($workspace->trackingEnabled)
-                        <p role="status">{{ __('capell-insights::workspace.disabled') }}</p>
+                        <p role="status">{{ __('capell-insights::workspace.behaviour_disabled') }}</p>
                     @endunless
                     @if ($workspace->latestEventAt)
                         <p>{{ __('capell-insights::workspace.freshness', ['time' => $workspace->latestEventAt->toDateTimeString()]) }}</p>
                         <p>{{ __('capell-insights::workspace.cache_hint', ['seconds' => config('capell-insights.dashboard_cache_ttl_seconds', 60)]) }}</p>
                     @else
-                        <p role="status">{{ __('capell-insights::workspace.no_data') }}</p>
+                        <p role="status">{{ __('capell-insights::workspace.no_behaviour') }}</p>
                         <p>{{ __('capell-insights::workspace.consent') }}</p>
                     @endif
                     @if ($workspace->consentRequiredEverywhere)
-                        <p>{{ __('capell-insights::workspace.consent_required') }}</p>
+                        <p>{{ __('capell-insights::workspace.behaviour_consent_required') }}</p>
                     @endif
                     @if ($workspace?->stale)
                         <p role="status">{{ __('capell-insights::workspace.stale') }}</p>
@@ -157,18 +132,9 @@
                                 <dd class="text-3xl font-semibold">
                                     {{ \Illuminate\Support\Number::format($metric['value'], precision: 0, locale: app()->getLocale()) }}
                                 </dd>
-                                @if ($metric['previous'] !== null)
-                                    <dd class="text-sm">
-                                        {{ __('capell-insights::workspace.previous', ['value' => \Illuminate\Support\Number::format($metric['previous'], precision: 0, locale: app()->getLocale())]) }}
-                                    </dd>
-                                @endif
                             </div>
                         @endforeach
                     </dl>
-                    <h3 class="font-semibold">
-                        {{ __('capell-insights::workspace.trend') }}
-                    </h3>
-                    <p>{{ $workspace->trendChange !== null ? __('capell-insights::workspace.trend_change', ['change' => ($workspace->trendChange > 0 ? '+' : '') . $workspace->trendChange]) : __('capell-insights::workspace.comparison_off') }}</p>
                 @else
                     <p role="status">{{ __('capell-insights::workspace.' . ($sites === [] ? 'no_site' : 'invalid_filters')) }}</p>
                 @endif
@@ -258,8 +224,8 @@
                             @endif
                         </div>
                     @endforeach
-                    @if ($section === 'content' && ! $compare)
-                        <p>{{ __('capell-insights::workspace.comparison_off') }}</p>
+                    @if ($section === 'content' && ! $showTrending)
+                        <p>{{ __('capell-insights::workspace.trending_hint') }}</p>
                     @endif
                 </div>
             </x-filament::section>

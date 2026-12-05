@@ -10,7 +10,7 @@ The Insights page in the admin lets you pick a site, a language and a date range
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/insights).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/insights).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.79`, `capell-app/frontend ^1.0.72`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.87`, `capell-app/core ^1.0.86`, `capell-app/frontend ^1.0.83`, `lorisleiva/laravel-actions ^2.8`, `spatie/laravel-data ^4.5`, `spatie/laravel-package-tools ^1.14.1`.
 - **Install:** `composer require capell-app/insights`.
 
 ## Quick Start
@@ -30,7 +30,7 @@ Typed Actions handle beacon validation, event storage, rollups, consent, and ret
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.79`, `capell-app/frontend ^1.0.72`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.87`, `capell-app/core ^1.0.86`, `capell-app/frontend ^1.0.83`.
 - Run migrations before opening package resources or public routes.
 - Review middleware, throttling, signatures, and public-output safety in `routes/web.php` before exposing routes.
 - Keep the host Laravel scheduler running so package-registered schedules can execute: `insights:purge (monthly; package registered)`, `insights:rollups:rebuild (daily; package registered)`.
@@ -41,22 +41,20 @@ Typed Actions handle beacon validation, event storage, rollups, consent, and ret
 
 ![Insights overview figures on the Insights page](docs/screenshots/insights-overview-dashboard-widgets.png)
 
-![Popular pages widget](docs/screenshots/popular-pages-widget.png)
+![Recent journeys widget](docs/screenshots/recent-journeys-widget.png)
 
 - Insights overview figures on the Insights page (admin).
-- Popular pages widget (admin).
 - Recent journeys widget (admin).
 - Insights settings screen (admin).
 - Frontend page with tracker active (frontend).
 - Consent banner flow (frontend).
 - Public root page with the Insights tracker active (frontend).
-- Insights overview dashboard widgets with admin sidebar menu open (admin).
 
 ## Install Impact
 
 - Required packages: `capell-app/admin`, `capell-app/core`, `capell-app/frontend`.
 - Admin navigation: declares `admin-page: InsightsAdminPageContribution`; each Filament page or resource controls its own navigation visibility.
-- Admin/editor extensions: `dashboard-widget: InsightsDashboardFilamentWidgetsContribution`, `overview-stat: InsightsOverviewStatsContribution`.
+- Admin/editor extensions: `dashboard-widget: InsightsDashboardFilamentWidgetsContribution`.
 - Permissions: `View:InsightsPage`; Shield-generated page permissions for `Capell\Insights\Filament\Pages\InsightsPage` (names and grants depend on host Shield configuration).
 - Public routes: loads `routes/web.php`; registers `InsightsRoutesContribution`.
 - Database changes: package migrations are declared.

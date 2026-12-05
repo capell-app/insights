@@ -5,17 +5,15 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "636f5162b5e3d84d2c894d6bfa0511e4581cdc82",
+                "commit": "19cecc914f0147bd07a2c980a24ea21dd0600b24",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "33c523c82a5966ae43d42d30b044b40606e13663f51d1407eade03fc1cbb84a9",
+                    "Providers/AdminServiceProvider.php": "e43b3b69898c4162571df043462ca5b1b7c25d7406d0dfe90d96034da9d6132f",
                     "Providers/InsightsServiceProvider.php": "5b1ee318266adb41ab5f074cbae5523cb6f975959ea08c63ec4fc942d68cb20c",
                     "Providers/MigrationMetadataServiceProvider.php": "d09f01bcfa10033394dd773fddcc95c49f5cbd03b93ea3dc651536d4837ab226"
                 },
                 "configure": null
             },
-            "disabledContributions": [
-                "Capell\\Insights\\Filament\\Widgets\\InsightsOverviewStatsFilamentWidget"
-            ],
+            "disabledContributions": [],
             "surfaces": {
                 "admin": [
                     [
@@ -187,18 +185,12 @@
                     ]
                 },
                 "dashboard-widgets": {
-                    "main:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                    "main:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                    "main:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
+                    "main:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable": "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                    "main:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart": "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
                     "main:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
                     "main:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                    "main:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
                     "marketing_studio:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
-                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget"
+                    "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget"
                 },
                 "frontend-hooks": [
                     [
@@ -304,21 +296,6 @@
                     "insights_event": "Capell\\Insights\\Models\\InsightsEvent",
                     "insights_visit": "Capell\\Insights\\Models\\InsightsVisit"
                 },
-                "overview-groups": {
-                    "insights_overview": {
-                        "metrics": [
-                            "insights_overview.page-views",
-                            "insights_overview.unique-visits",
-                            "insights_overview.clicks"
-                        ],
-                        "settings": {
-                            "description": null,
-                            "group": "Insights",
-                            "key": "insights_overview",
-                            "label": "Insights overview"
-                        }
-                    }
-                },
                 "protected-table-registrations": [
                     "insights_visits",
                     "insights_consents",
@@ -341,49 +318,17 @@
                         "context"
                     ],
                     [
-                        "overview-stat",
-                        "overview-stat:insights_overview.page-views",
-                        "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
-                        "Capell\\Admin\\Support\\CapellAdminManager",
-                        "admin",
-                        "context"
-                    ],
-                    [
-                        "overview-stat",
-                        "overview-stat:insights_overview.unique-visits",
-                        "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
-                        "Capell\\Admin\\Support\\CapellAdminManager",
-                        "admin",
-                        "context"
-                    ],
-                    [
-                        "overview-stat",
-                        "overview-stat:insights_overview.clicks",
-                        "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
+                        "dashboard-widget",
+                        "dashboard-panel:trends:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
+                        "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
                     ],
                     [
                         "dashboard-widget",
-                        "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
-                        "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
-                        "Capell\\Admin\\Support\\CapellAdminManager",
-                        "admin",
-                        "context"
-                    ],
-                    [
-                        "dashboard-widget",
-                        "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                        "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                        "Capell\\Admin\\Support\\CapellAdminManager",
-                        "admin",
-                        "context"
-                    ],
-                    [
-                        "dashboard-widget",
-                        "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                        "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
+                        "dashboard-panel:insights:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                        "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -400,14 +345,6 @@
                         "dashboard-widget",
                         "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
                         "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                        "Capell\\Admin\\Support\\CapellAdminManager",
-                        "admin",
-                        "context"
-                    ],
-                    [
-                        "dashboard-widget",
-                        "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                        "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
                         "Capell\\Admin\\Support\\CapellAdminManager",
                         "admin",
                         "context"
@@ -500,18 +437,13 @@
                     "dashboard-widget": [
                         [
                             "dashboard-widget",
-                            "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
-                            "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget"
+                            "dashboard-panel:trends:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
+                            "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart"
                         ],
                         [
                             "dashboard-widget",
-                            "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                            "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget"
-                        ],
-                        [
-                            "dashboard-widget",
-                            "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                            "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget"
+                            "dashboard-panel:insights:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                            "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable"
                         ],
                         [
                             "dashboard-widget",
@@ -522,11 +454,6 @@
                             "dashboard-widget",
                             "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
                             "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget"
-                        ],
-                        [
-                            "dashboard-widget",
-                            "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                            "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget"
                         ]
                     ],
                     "metric-collector": [
@@ -556,23 +483,6 @@
                             "model",
                             "model:Capell\\Insights\\Models\\InsightsDailyRollup",
                             "Capell\\Insights\\Models\\InsightsDailyRollup"
-                        ]
-                    ],
-                    "overview-stat": [
-                        [
-                            "overview-stat",
-                            "overview-stat:insights_overview.page-views",
-                            "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData"
-                        ],
-                        [
-                            "overview-stat",
-                            "overview-stat:insights_overview.unique-visits",
-                            "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData"
-                        ],
-                        [
-                            "overview-stat",
-                            "overview-stat:insights_overview.clicks",
-                            "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData"
                         ]
                     ],
                     "render-hook": [
@@ -626,147 +536,20 @@
                     },
                     "Capell\\Admin\\Support\\Dashboard\\DashboardFilamentWidgetRegistry": {
                         "items": {
-                            "main:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                            "main:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                            "main:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
+                            "main:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable": "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                            "main:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart": "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
                             "main:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
                             "main:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                            "main:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
                             "marketing_studio:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget"
+                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget"
                         },
                         "regions": {
-                            "main:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "additional",
-                            "main:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "additional",
-                            "main:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "additional",
+                            "main:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable": "insights",
+                            "main:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart": "trends",
                             "main:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "additional",
                             "main:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "additional",
-                            "main:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "additional",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget": "additional",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget": "additional",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget": "additional",
                             "marketing_studio:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget": "additional",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "additional",
-                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget": "additional"
-                        }
-                    },
-                    "Capell\\Admin\\Support\\Dashboard\\OverviewStatRegistry": {
-                        "items": {
-                            "insights_overview.clicks": [
-                                "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
-                                {
-                                    "color": null,
-                                    "defaultEnabled": false,
-                                    "description": null,
-                                    "group": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=b167d9785191e6a7c9768051a880d22f",
-                                        []
-                                    ],
-                                    "key": "insights_overview.clicks",
-                                    "label": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=fc45ba7a4cd5b1646ca0d486631ccd87",
-                                        {
-                                            "metricId": "clicks"
-                                        }
-                                    ],
-                                    "settingsDescription": null,
-                                    "settingsKey": "insights_overview",
-                                    "settingsLabel": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=e42caab4162f7ce63b30e710c19d71c1",
-                                        []
-                                    ],
-                                    "sort": 132,
-                                    "url": null,
-                                    "value": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():int bound=Capell\\Insights\\Providers\\AdminServiceProvider source=682984eff6661c7ec4aa9b92b19db6f3",
-                                        {
-                                            "metricId": "clicks"
-                                        }
-                                    ]
-                                }
-                            ],
-                            "insights_overview.page-views": [
-                                "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
-                                {
-                                    "color": null,
-                                    "defaultEnabled": false,
-                                    "description": null,
-                                    "group": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=b167d9785191e6a7c9768051a880d22f",
-                                        []
-                                    ],
-                                    "key": "insights_overview.page-views",
-                                    "label": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=fc45ba7a4cd5b1646ca0d486631ccd87",
-                                        {
-                                            "metricId": "page-views"
-                                        }
-                                    ],
-                                    "settingsDescription": null,
-                                    "settingsKey": "insights_overview",
-                                    "settingsLabel": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=e42caab4162f7ce63b30e710c19d71c1",
-                                        []
-                                    ],
-                                    "sort": 130,
-                                    "url": null,
-                                    "value": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():int bound=Capell\\Insights\\Providers\\AdminServiceProvider source=682984eff6661c7ec4aa9b92b19db6f3",
-                                        {
-                                            "metricId": "page-views"
-                                        }
-                                    ]
-                                }
-                            ],
-                            "insights_overview.unique-visits": [
-                                "Capell\\Admin\\Data\\Dashboard\\CapellOverviewStatDefinitionData",
-                                {
-                                    "color": null,
-                                    "defaultEnabled": false,
-                                    "description": null,
-                                    "group": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=b167d9785191e6a7c9768051a880d22f",
-                                        []
-                                    ],
-                                    "key": "insights_overview.unique-visits",
-                                    "label": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=fc45ba7a4cd5b1646ca0d486631ccd87",
-                                        {
-                                            "metricId": "unique-visits"
-                                        }
-                                    ],
-                                    "settingsDescription": null,
-                                    "settingsKey": "insights_overview",
-                                    "settingsLabel": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():string bound=Capell\\Insights\\Providers\\AdminServiceProvider source=e42caab4162f7ce63b30e710c19d71c1",
-                                        []
-                                    ],
-                                    "sort": 131,
-                                    "url": null,
-                                    "value": [
-                                        "<package>/src/Providers/AdminServiceProvider.php",
-                                        "Capell\\Insights\\Providers\\AdminServiceProvider():int bound=Capell\\Insights\\Providers\\AdminServiceProvider source=682984eff6661c7ec4aa9b92b19db6f3",
-                                        {
-                                            "metricId": "unique-visits"
-                                        }
-                                    ]
-                                }
-                            ]
+                            "marketing_studio:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget": "additional"
                         }
                     },
                     "Capell\\Admin\\Support\\Extensions\\ExtensionManagementSurfaceRegistry": {
@@ -1108,6 +891,12 @@
                     ]
                 ],
                 "tagged-consumers": {
+                    "capell.admin.dashboard-alerts": [
+                        "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardAlertContributor"
+                    ],
+                    "capell.admin.dashboard-kpis": [
+                        "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardKpiContributor"
+                    ],
                     "capell.dashboard.settings_contributor": [
                         "Capell\\Insights\\Filament\\Settings\\Contributors\\InsightsDashboardSettingsContributor"
                     ],
@@ -1119,6 +908,12 @@
                     ]
                 },
                 "tags": {
+                    "capell.admin.dashboard-alerts": [
+                        "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardAlertContributor"
+                    ],
+                    "capell.admin.dashboard-kpis": [
+                        "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardKpiContributor"
+                    ],
                     "capell.dashboard.settings_contributor": [
                         "Capell\\Insights\\Filament\\Settings\\Contributors\\InsightsDashboardSettingsContributor"
                     ],
@@ -1306,7 +1101,113 @@
                     "capell-insights": ["<package>/resources/views"]
                 }
             },
-            "removableUninstalledSurfaces": []
+            "removableUninstalledSurfaces": [],
+            "installationReceiptEmissions": [
+                [
+                    "admin-page",
+                    "extension-page:capell-app/insights:Capell\\Insights\\Filament\\Pages\\InsightsPage",
+                    "Capell\\Insights\\Filament\\Pages\\InsightsPage",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "dashboard-widget",
+                    "dashboard-panel:trends:Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
+                    "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "dashboard-widget",
+                    "dashboard-panel:insights:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                    "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "dashboard-widget",
+                    "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
+                    "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "dashboard-widget",
+                    "dashboard-widget:Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
+                    "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "admin-action-extender",
+                    "marketing-action:insights.performance",
+                    "Capell\\Admin\\Data\\MarketingStudioActionData",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ],
+                [
+                    "render-hook",
+                    "insights-tracker",
+                    "Capell\\Insights\\Support\\RenderHooks\\RegisterInsightsTrackerHook",
+                    "Capell\\Frontend\\Support\\Render\\RenderHookRegistry",
+                    "frontend",
+                    "context"
+                ],
+                [
+                    "render-hook",
+                    "insights-tracker",
+                    "Capell\\Insights\\Support\\RenderHooks\\RegisterInsightsTrackerHook",
+                    "Capell\\Frontend\\Support\\Render\\FrontendHookRegistrar",
+                    null,
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\Insights\\Models\\InsightsVisit",
+                    "Capell\\Insights\\Models\\InsightsVisit",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\Insights\\Models\\InsightsConsent",
+                    "Capell\\Insights\\Models\\InsightsConsent",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\Insights\\Models\\InsightsEvent",
+                    "Capell\\Insights\\Models\\InsightsEvent",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "model",
+                    "model:Capell\\Insights\\Models\\InsightsDailyRollup",
+                    "Capell\\Insights\\Models\\InsightsDailyRollup",
+                    "Capell\\Core\\Support\\CapellCoreManager",
+                    "runtime",
+                    "context"
+                ],
+                [
+                    "admin-page",
+                    "extension-management-surface:capell-app/insights:settings:insights",
+                    "Capell\\Admin\\Data\\Extensions\\ExtensionManagementSurfaceData",
+                    "Capell\\Admin\\Support\\CapellAdminManager",
+                    "admin",
+                    "context"
+                ]
+            ]
         }
     }
 }

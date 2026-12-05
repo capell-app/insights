@@ -37,9 +37,7 @@ final class InsightsPage extends Page
 
     public string $endsOn = '';
 
-    public bool $compare = false;
-
-    public string $trendMetric = 'page-views';
+    public bool $showTrending = false;
 
     public string $funnelSteps = '';
 
@@ -164,7 +162,7 @@ final class InsightsPage extends Page
         }
 
         [$window, $funnelSteps] = $filters;
-        $workspace = BuildInsightsWorkspaceAction::run($window, $this->compare, $this->trendMetric, $funnelSteps);
+        $workspace = BuildInsightsWorkspaceAction::run($window, $this->showTrending, $funnelSteps);
 
         return array_replace($viewData, ['workspace' => $workspace, 'sections' => $workspace->sections]);
     }
@@ -193,7 +191,6 @@ final class InsightsPage extends Page
                 'startsOn' => ['required', 'date_format:Y-m-d'],
                 'endsOn' => ['required', 'date_format:Y-m-d', 'after_or_equal:startsOn', 'before_or_equal:today'],
                 'languageId' => ['nullable', Rule::in($languageIds)],
-                'trendMetric' => ['required', Rule::in(['unique-visits', 'page-views', 'clicks'])],
                 'funnelSteps' => ['string', 'max:1000'],
             ]);
             $funnelSteps = InsightsSettingsSchema::textareaToList($this->funnelSteps);

@@ -45,22 +45,10 @@
             "type": "dashboard-widget",
             "class": "Capell\\Insights\\Manifest\\InsightsDashboardFilamentWidgetsContribution",
             "widgetClasses": [
-                "Capell\\Insights\\Filament\\Widgets\\InsightsOverviewStatsFilamentWidget",
-                "Capell\\Insights\\Filament\\Widgets\\PopularPagesFilamentWidget",
-                "Capell\\Insights\\Filament\\Widgets\\TrendingPagesFilamentWidget",
-                "Capell\\Insights\\Filament\\Widgets\\LiveInsightsStatsFilamentWidget",
                 "Capell\\Insights\\Filament\\Widgets\\RecentJourneysFilamentWidget",
                 "Capell\\Insights\\Filament\\Widgets\\TopActionsFilamentWidget",
-                "Capell\\Insights\\Filament\\Widgets\\AcquisitionSourcesFilamentWidget"
-            ]
-        },
-        {
-            "type": "overview-stat",
-            "class": "Capell\\Insights\\Manifest\\InsightsOverviewStatsContribution",
-            "keys": [
-                "overview-stat:insights_overview.page-views",
-                "overview-stat:insights_overview.unique-visits",
-                "overview-stat:insights_overview.clicks"
+                "Capell\\Insights\\Filament\\Widgets\\DashboardTrafficChart",
+                "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable"
             ]
         },
         {
@@ -262,7 +250,7 @@
     },
     "marketplace": {
         "summary": "Your own page view and click counts, with a consent banner for UK, EEA and Swiss visitors, and reports in the admin.",
-        "description": "Insights keeps visit statistics inside your Capell site. It records page views and clicks for each site and language, notes which campaign link or other site sent a visitor, and shows seven dashboard cards plus a full report page. Staff can compare any period of up to a year with the one before. Visitors in the UK, the EEA and Switzerland see a consent banner first, and tracking waits for their answer. A first-party cookie remembers the visit and any consent answer for up to a year. Works with Privacy Centre when you have it. Needs background jobs running on your server.",
+        "description": "Insights keeps visit statistics inside your Capell site. It records page views and clicks for each site and language, notes which campaign link or other site sent a visitor, and shows traffic and behaviour widgets plus a report page. The report reads traffic counts and trending pages from Core. Visitors in the UK, the EEA and Switzerland see a consent banner first, and tracking waits for their answer. A first-party cookie remembers the visit and any consent answer for up to a year. Works with Privacy Centre when you have it. Needs background jobs running on your server.",
         "problem": "You can't tell which pages get read without adding another analytics service.",
         "outcome": "Popular pages, trending pages and visit sources in your admin, counted by your own site.",
         "faq": [

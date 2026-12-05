@@ -2,7 +2,13 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Actions\Activity\RecordActivityBucketAction;
+use Capell\Core\Actions\Activity\RecordActivityVisitorAction;
+use Capell\Core\Enums\ActivityBucketSubjectEnum;
+use Capell\Core\Enums\ActivitySourceTypeEnum;
+use Capell\Core\Models\ActivitySourceDay;
 use Capell\Core\Models\Language;
+use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Insights\Actions\BuildInsightsWorkspaceAction;
 use Capell\Insights\Actions\BuildJourneyTimelineAction;
@@ -43,8 +49,8 @@ it('renders one question led workspace with accessible shared filters and second
     Site::factory()->create(['name' => 'Editorial site']);
     $page = Livewire::test(InsightsPage::class)
         ->assertOk()
-        ->assertSeeInOrder(['Which audience', 'Visitors', 'Page views', 'Engagement (clicks)', 'Selected trend', 'Popular / Trending', 'Journeys / Actions', 'Acquisition', 'Funnel detail'])
-        ->assertSee('No recorded activity')
+        ->assertSeeInOrder(['Which audience', 'Visitor-days', 'Page views', 'Engagement (clicks)', 'Popular / Trending', 'Journeys / Actions', 'Acquisition', 'Funnel detail'])
+        ->assertSee('No Insights visit events')
         ->assertSee('Only consent-permitted activity')
         ->assertSee('No matching records in this section');
 
@@ -82,24 +88,30 @@ it('projects every report through the same site language period and optional com
     $foreignLanguageVisit = insightsWorkspaceVisit($site, $foreignLanguage, '2026-09-03 10:00:00', 'foreign-language-source');
     insightsWorkspaceEvent($foreignLanguageVisit, '/foreign-language', '2026-09-03 10:00:00');
 
-    $report = BuildInsightsWorkspaceAction::run($window, true, 'clicks', ['signup']);
+    $coreUrl = insightsWorkspaceCorePage($site, $language, '/included', '2026-09-03 10:00:00', 2);
+    insightsWorkspaceCorePage($site, $language, '/previous', '2026-08-26 00:00:00');
+    insightsWorkspaceCorePage($foreignSite, $language, '/foreign-site', '2026-09-03 10:00:00');
+    insightsWorkspaceCorePage($site, $foreignLanguage, '/foreign-language', '2026-09-03 10:00:00');
+    resolve(RecordActivityBucketAction::class)->execute($site, $language->code, ActivityBucketSubjectEnum::Click, $coreUrl->id . ' button', CarbonImmutable::parse('2026-09-03 10:00:00'));
+    ActivitySourceDay::query()->create(['site_id' => $site->id, 'language' => $language->code, 'day' => '2026-09-03', 'source_type' => ActivitySourceTypeEnum::Campaign, 'source_key' => 'newsletter|email|autumn', 'count' => 3]);
+
+    $this->artisan('capell:activity:rollup')->assertSuccessful();
+    $report = BuildInsightsWorkspaceAction::run($window, true, ['signup']);
     expect($report->metrics)->toBe([
-        ['label' => 'Visitors', 'value' => 1, 'previous' => 1],
-        ['label' => 'Page views', 'value' => 1, 'previous' => 1],
-        ['label' => 'Engagement (clicks)', 'value' => 1, 'previous' => 0],
-    ])->and($report->trendChange)->toBe(1)
-        ->and($report->sections['content'][0]->rows)->toBe([['/included', '1', '1', '1']])
-        ->and($report->sections['content'][1]->rows)->toBe([['/included', '1', '0', '+1']])
+        ['label' => 'Visitor-days', 'value' => 1],
+        ['label' => 'Page views', 'value' => 2],
+        ['label' => 'Engagement (clicks)', 'value' => 1],
+    ])
+        ->and($report->sections['content'][0]->rows)->toBe([['/included', '2']])
+        ->and($report->sections['content'][1]->rows)->toBe([['/included', '2', '+2']])
         ->and($report->sections['journeys'][0]->rows)->toBe([['3', '/included']])
         ->and($report->sections['journeys'][1]->rows[0][0])->toBe('signup')
-        ->and($report->sections['acquisition'][0]->rows[0][0])->toBe('newsletter')
+        ->and($report->sections['acquisition'][0]->rows[0][1])->toBe('newsletter|email|autumn')
         ->and($report->sections['acquisition'][0]->rows)->toHaveCount(1)
         ->and($report->sections['funnel'][0]->rows)->toBe([['signup', '1', '100%']]);
 
-    $uncompared = BuildInsightsWorkspaceAction::run($window, false, 'page-views');
-    expect($uncompared->trendChange)->toBeNull()
-        ->and($uncompared->metrics[0]['previous'])->toBeNull()
-        ->and($uncompared->sections['content'][1]->rows)->toBe([]);
+    $uncompared = BuildInsightsWorkspaceAction::run($window, false);
+    expect($uncompared->sections['content'][1]->rows)->toBe([]);
 });
 
 it('updates shared filters without exposing visit identifiers or retaining the previous site', function (): void {
@@ -112,19 +124,17 @@ it('updates shared filters without exposing visit identifiers or retaining the p
     Livewire::test(InsightsPage::class)
         ->set('siteId', (int) $first->getKey())
         ->set('languageId', (int) $language->getKey())
-        ->set('compare', true)
-        ->set('trendMetric', 'unique-visits')
+        ->set('showTrending', true)
         ->set('funnelSteps', 'signup')
         ->call('applyFilters')
         ->assertSee('/first-only')
         ->assertSee('signup')
-        ->assertSee('Previous period: 0')
         ->assertDontSee($visit->uuid)
         ->set('siteId', (int) $second->getKey())
         ->assertSet('languageId', null)
         ->call('applyFilters')
         ->assertDontSee('/first-only')
-        ->assertSee('No recorded activity');
+        ->assertSee('No Insights visit events');
 });
 
 it('keeps windowed journeys within matching event dates and language', function (): void {
@@ -154,8 +164,8 @@ it('shows tracking disabled consent and stale states without discarding historic
     $settings->save();
     $this->saveInsightsSettings(['enabled' => false, 'require_consent_for_all_regions' => true]);
     Livewire::test(InsightsPage::class)
-        ->assertSee('Tracking is disabled')
-        ->assertSee('Consent is required in every region')
+        ->assertSee('Insights tracking is disabled')
+        ->assertSee('Insights requires consent in every region')
         ->assertSee('No events were recorded in the last 24 hours')
         ->assertSee('Latest recorded event in this period: 2026-09-03 10:00:00')
         ->assertSee('/historical');
@@ -174,7 +184,6 @@ it('rejects invalid windows and forged languages before producing reports', func
     ['endsOn', '2026-09-01'],
     ['endsOn', '2026-09-09'],
     ['languageId', 999999],
-    ['trendMetric', 'unknown'],
     ['funnelSteps', implode("\n", range(1, 11))],
 ]);
 
@@ -209,27 +218,58 @@ it('keeps the workspace query count bounded as visits grow', function (): void {
     for ($index = 0; $index < 6; $index++) {
         $visit = insightsWorkspaceVisit($site, $language, '2026-09-03 10:00:00');
         insightsWorkspaceEvent($visit, '/bounded-' . $index, '2026-09-03 10:00:00');
+        insightsWorkspaceCorePage($site, $language, '/bounded-' . $index, '2026-09-03 10:00:00');
     }
 
     // Saved settings load once per request; keep that one-off read out of the growth comparison.
-    resolve(InsightsSettings::class)->enabled;
+    resolve(InsightsSettings::class)->toArray();
     DB::enableQueryLog();
-    BuildInsightsWorkspaceAction::run($window, true, 'page-views', ['signup']);
+    BuildInsightsWorkspaceAction::run($window, true, ['signup']);
     $initialCount = count(DB::getQueryLog());
     DB::disableQueryLog();
     for ($index = 6; $index < 30; $index++) {
         $visit = insightsWorkspaceVisit($site, $language, '2026-09-03 10:00:00');
         insightsWorkspaceEvent($visit, '/bounded-' . $index, '2026-09-03 10:00:00');
+        insightsWorkspaceCorePage($site, $language, '/bounded-' . $index, '2026-09-03 10:00:00');
     }
 
     DB::flushQueryLog();
     DB::enableQueryLog();
-    $report = BuildInsightsWorkspaceAction::run($window, true, 'page-views', ['signup']);
+    $report = BuildInsightsWorkspaceAction::run($window, true, ['signup']);
     $grownCount = count(DB::getQueryLog());
     DB::disableQueryLog();
     expect($grownCount)->toBe($initialCount)->toBeLessThanOrEqual(25)
         ->and($report->sections['journeys'][0]->rows)->toHaveCount(5)
         ->and($report->sections['content'][0]->rows)->toHaveCount(5);
+});
+
+it('reads recent journey summaries with a constant query count as the limit grows', function (): void {
+    $site = Site::factory()->create();
+    $language = Language::factory()->create();
+    $otherLanguage = Language::factory()->create();
+    $window = new InsightsWindowData(CarbonImmutable::parse('2026-09-02'), CarbonImmutable::parse('2026-09-08')->endOfDay(), (int) $site->getKey(), (int) $language->getKey());
+    for ($index = 0; $index < 6; $index++) {
+        $visit = insightsWorkspaceVisit($site, $language, '2026-09-03 10:00:00');
+        insightsWorkspaceEvent($visit, '/first', '2026-09-03 10:01:00');
+        insightsWorkspaceEvent($visit, '/last', '2026-09-03 10:00:00')->update(['sequence' => 2]);
+        insightsWorkspaceEvent($visit, '/outside-period', '2026-09-01 10:00:00')->update(['sequence' => 3]);
+        insightsWorkspaceEvent($visit, '/other-language', '2026-09-03 10:02:00')->update(['sequence' => 4, 'language_id' => $otherLanguage->getKey()]);
+    }
+
+    DB::enableQueryLog();
+    BuildRecentJourneysQueryAction::run(1, $window);
+    $initialCount = count(DB::getQueryLog());
+    DB::flushQueryLog();
+    $journeys = BuildRecentJourneysQueryAction::run(6, $window);
+    $grownCount = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($journeys)->toHaveCount(6);
+    foreach ($journeys as $journey) {
+        expect($journey)->toMatchArray(['steps' => 2, 'last_path' => '/last']);
+    }
+
+    expect($grownCount)->toBe($initialCount);
 });
 
 function insightsWorkspaceVisit(Site $site, Language $language, string $at, string $source = 'newsletter'): InsightsVisit
@@ -253,7 +293,7 @@ it('reports the saved tracking settings even when deployment config differs', fu
     $this->saveInsightsSettings(['enabled' => false, 'require_consent_for_all_regions' => true]);
     config(['capell-insights.enabled' => true, 'capell-insights.require_consent_for_all_regions' => false]);
     $window = new InsightsWindowData(CarbonImmutable::today(), CarbonImmutable::today()->endOfDay(), $site->id);
-    $report = BuildInsightsWorkspaceAction::run($window, false, 'page-views');
+    $report = BuildInsightsWorkspaceAction::run($window, false);
     expect($report->trackingEnabled)->toBeFalse()
         ->and($report->consentRequiredEverywhere)->toBeTrue();
 });
@@ -264,7 +304,7 @@ it('evaluates historical freshness at the end of the selected window', function 
     $visit = insightsWorkspaceVisit($site, $language, '2026-08-20 23:00:00');
     insightsWorkspaceEvent($visit, '/historical-fresh', '2026-08-20 23:00:00');
     $window = new InsightsWindowData(CarbonImmutable::parse('2026-08-20'), CarbonImmutable::parse('2026-08-20')->endOfDay(), $site->id);
-    expect(BuildInsightsWorkspaceAction::run($window, false, 'page-views')->stale)->toBeFalse();
+    expect(BuildInsightsWorkspaceAction::run($window, false)->stale)->toBeFalse();
 });
 
 it('escapes recorded paths and keeps report tables labelled', function (): void {
@@ -278,3 +318,15 @@ it('escapes recorded paths and keeps report tables labelled', function (): void 
         ->assertSee('<caption class="sr-only">', false)
         ->assertSee('scope="col"', false);
 });
+
+function insightsWorkspaceCorePage(Site $site, Language $language, string $path, string $at, int $count = 1): PageUrl
+{
+    $url = PageUrl::factory()->create(['site_id' => $site->id, 'language_id' => $language->id, 'url' => $path]);
+    foreach (range(1, $count) as $unused) {
+        resolve(RecordActivityBucketAction::class)->execute($site, $language->code, ActivityBucketSubjectEnum::PageView, (string) $url->id, CarbonImmutable::parse($at));
+    }
+
+    resolve(RecordActivityVisitorAction::class)->execute($site, $language->code, '192.0.2.1', 'Workspace test', CarbonImmutable::parse($at));
+
+    return $url;
+}

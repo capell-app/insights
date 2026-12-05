@@ -11,8 +11,11 @@ use Capell\Core\Support\TableName;
 use Capell\Frontend\Enums\RenderHookLocation;
 use Capell\Frontend\Support\Render\RenderHookRegistry;
 use Capell\Insights\Actions\ResolveInsightsHashSaltAction;
+use Capell\Insights\Models\InsightsConsent;
+use Capell\Insights\Models\InsightsEvent;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -27,6 +30,14 @@ final class InsightsHealthCheck implements ChecksExtensionHealth
         'capell-insights.events',
         'capell-insights.consent',
     ];
+
+    /** Fewer silent consented visits than this is too little traffic to call a fault. */
+    private const int MIN_SILENT_CONSENTED_VISITS = 3;
+
+    private const int CONSENTED_VISIT_WINDOW_DAYS = 7;
+
+    /** The tracker sends its page view straight after consent; this leaves time for the queue. */
+    private const int CONSENTED_VISIT_GRACE_MINUTES = 60;
 
     public static function compatibleCapellApiVersion(): string
     {
@@ -47,6 +58,7 @@ final class InsightsHealthCheck implements ChecksExtensionHealth
             $check->purgeScheduleCheck(),
             $check->rollupsScheduleCheck(),
             $check->visitorHashSecretCheck(),
+            $check->consentedVisitsRecordingCheck(),
         ]);
     }
 
@@ -114,6 +126,57 @@ final class InsightsHealthCheck implements ChecksExtensionHealth
                 : 'Set capell-insights.hash_salt to a private value (or rely on app.key) before production.',
             id: 'legacy.insights.visitor.hash.secret',
         );
+    }
+
+    /**
+     * Asserts events are stored for visitors who accepted analytics. The events endpoint answers
+     * 204 whether it stores a beacon or drops it (bot filter, consent, site policy, a failing
+     * queue), so a consented visit with no event at all is the only sign that recording stopped.
+     */
+    public function consentedVisitsRecordingCheck(): DoctorCheckResultData
+    {
+        $silentVisits = $this->silentConsentedVisitCount();
+        $passed = $silentVisits === null;
+
+        return new DoctorCheckResultData(
+            label: 'Insights: events recorded for consented visitors',
+            passed: $passed,
+            message: $passed
+                ? 'Visitors who accepted analytics in the last week have recorded events.'
+                : sprintf('%d visits accepted analytics in the last %d days and none recorded an event.', $silentVisits, self::CONSENTED_VISIT_WINDOW_DAYS),
+            remediation: $passed
+                ? null
+                : 'Check the insights queue worker, failed_jobs, the ignored user agents and paths, and the site access policy; POST /capell/insights/events answers 204 even when it drops a beacon.',
+            id: 'insights.consented.visits.recording',
+        );
+    }
+
+    /**
+     * The number of recently consented visits when every one of them has no event, else null.
+     */
+    public function silentConsentedVisitCount(): ?int
+    {
+        try {
+            $visitIds = InsightsConsent::query()
+                ->where('categories->insights', true)
+                ->whereBetween('decided_at', [
+                    now()->subDays(self::CONSENTED_VISIT_WINDOW_DAYS),
+                    now()->subMinutes(self::CONSENTED_VISIT_GRACE_MINUTES),
+                ])
+                ->whereNotNull('visit_id')
+                // A visit from a request the events endpoint ignores is kept with no weight.
+                ->whereHas('visit', static fn (Builder $visit): Builder => $visit->where('sample_weight', '>', 0))
+                ->distinct()
+                ->pluck('visit_id');
+        } catch (Throwable) {
+            return null;
+        }
+
+        if ($visitIds->count() < self::MIN_SILENT_CONSENTED_VISITS) {
+            return null;
+        }
+
+        return InsightsEvent::query()->whereIn('visit_id', $visitIds)->exists() ? null : $visitIds->count();
     }
 
     /**

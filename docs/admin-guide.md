@@ -12,17 +12,18 @@ The initial window is the last seven calendar days, including today. Windows
 are limited to 366 days. Changing site clears the language choice so a language
 from the previous site cannot silently filter the next report.
 
-Enable **Compare with the previous period** to compare with the immediately
-preceding period of the same length. Choose **Visitors**, **Page views**, or
-**Engagement (clicks)** as the **Trend metric**. All secondary sections share the
-same audience and date range.
+Enable **Show trending pages** to show pages whose views increased
+against the immediately preceding period of the same length. All sections share
+the same audience and date range.
 
 ### Read the overview
 
-**What needs attention?** starts with Visitors (distinct recorded visits), Page
-views, and Engagement (clicks). The selected trend is the change in the chosen
-metric against the previous period, rather than a percentage with an undefined
-zero baseline.
+**What needs attention?** reads Visitor-days, Page views and Engagement (clicks)
+from Core’s counter, including its retained daily rollups. Visitor-days add each
+day’s visitors: a person who returns on another day counts again. Popular pages,
+trending pages and acquisition sources also come from Core. Insights events
+continue to power journeys, actions, funnels and the visit-level digest CSV. Trending shows Core’s minimum known gain. Where historical
+page counts were capped, it avoids claiming an exact previous count.
 
 The workspace shows the latest recorded event in the selected window and warns
 when there was no event in its final 24 hours. Historical windows are evaluated
@@ -30,7 +31,7 @@ against their end date, not today's date. Allow for the displayed aggregate
 cache interval and queue delay. A quiet or empty report does not prove nobody
 visited: consent and tracking choices affect what can be recorded.
 
-"Tracking is disabled" means **Enable insights** is off in the Insights
+"Insights tracking is disabled" means **Enable insights** is off in the Insights
 settings. Existing reports remain available while collection is off. Turn it
 back on and save to resume recording from the next page load.
 
@@ -38,22 +39,22 @@ back on and save to resume recording from the next page load.
 
 Expand a labelled section when you need detail:
 
-- **Popular / Trending** shows the five leading pages and, with comparison
+- **Popular / Trending** shows the five leading pages and, with **Show trending pages**
   enabled, pages whose views increased over the previous equal-length period.
 - **Journeys / Actions** shows up to five recent matching journeys (step counts
   and last paths, without visitor identifiers), followed by the leading tracked
   actions. Journey steps are limited to the selected dates and language.
-- **Acquisition** shows the leading sources, media, campaigns and referrers for
-  visits that started in the selected window.
+- **Acquisition** shows Core’s daily referrer and campaign counts for the selected
+  period, without linking sources to individual visits. Low-frequency historical
+  sources may be grouped under `(other)`.
 - **Funnel detail** accepts up to ten custom event names, one per line. Put the
   starting action first, then select **Update workspace**. Each rate compares
   distinct visitors at that action with visitors at the first action; it does
   not claim the visitor completed an ordered sequence.
 
 Each section explains empty results, hides the previous report while a refresh
-is loading, and repeats the stale-data warning when applicable. The separately
-registered overview, popular, trending, journeys, actions, acquisition and live
-statistics widgets remain available on the main admin dashboard.
+is loading, and repeats the stale-data warning when applicable. The journeys and actions widgets remain available on the main admin and
+Marketing Studio dashboards. Use Core’s analytics dashboard for live counts.
 
 ### How to turn tracking on and choose what is measured
 

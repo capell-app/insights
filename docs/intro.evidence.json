@@ -11,11 +11,7 @@
     },
     {
         "claim": "A site owner or marketing lead can then see which pages get read and which campaign link worked.",
-        "evidence": [
-            "src/Actions/BuildPopularPagesQueryAction.php",
-            "src/Actions/BuildAcquisitionSourcesQueryAction.php",
-            "src/Filament/Pages/InsightsPage.php"
-        ]
+        "evidence": ["src/Filament/Pages/InsightsPage.php"]
     },
     {
         "claim": "Counting needs background jobs running on your server.",
@@ -80,9 +76,6 @@
         "claim": "It shows popular and trending pages, where visitors came from and how many visitors took each action you name.",
         "evidence": [
             "src/Actions/BuildInsightsWorkspaceAction.php",
-            "src/Actions/BuildPopularPagesQueryAction.php",
-            "src/Actions/BuildTrendingPagesQueryAction.php",
-            "src/Actions/BuildAcquisitionSourcesQueryAction.php",
             "src/Actions/BuildFunnelConversionReportAction.php",
             "resources/lang/en/workspace.php"
         ]

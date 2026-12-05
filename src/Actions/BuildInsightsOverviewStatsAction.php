@@ -30,13 +30,13 @@ final class BuildInsightsOverviewStatsAction
      */
     public function handle(InsightsWindowData $window): Collection
     {
-        /** @var Collection<int, array{id: string, label: string, value: int}> $stats */
+        /** @var array<int, array{id: string, label: string, value: int}> $stats */
         $stats = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('overview-stats', $window),
-            fn (): Collection => $this->buildStats($window),
+            RememberInsightsDashboardAggregateAction::windowKey('overview-stats-v2', $window),
+            fn (): array => $this->buildStats($window)->all(),
         );
 
-        return $stats;
+        return collect($stats);
     }
 
     /**

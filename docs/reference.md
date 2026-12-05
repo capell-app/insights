@@ -64,14 +64,11 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `InsightsPage`
 - `InsightsDashboardSettingsContributor`
 - `InsightsSettingsSchema`
-- `AcquisitionSourcesFilamentWidget`
 - `BuildsInsightsDashboardWindow`
-- `InsightsOverviewStatsFilamentWidget`
-- `LiveInsightsStatsFilamentWidget`
-- `PopularPagesFilamentWidget`
+- `DashboardTopPagesTable`
+- `DashboardTrafficChart`
 - `RecentJourneysFilamentWidget`
 - `TopActionsFilamentWidget`
-- `TrendingPagesFilamentWidget`
 
 ### Route files
 
@@ -91,11 +88,9 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `BuildInsightsVisitPrivacyExportAction`
 - `BuildInsightsWorkspaceAction`
 - `BuildJourneyTimelineAction`
-- `BuildLiveInsightsStatsAction`
 - `BuildPopularPagesQueryAction`
 - `BuildRecentJourneysQueryAction`
 - `BuildTopActionsQueryAction`
-- `BuildTrendingPagesQueryAction`
 - `CanRecordForInsightsVisitAction`
 - `CanRecordInsightsForSiteAction`
 - `CreateInsightsVisitAction`
@@ -170,7 +165,6 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `health-check: Capell\Insights\Manifest\InsightsHealthContribution`
 - `migration: Capell\Insights\Manifest\InsightsMigrationsContribution`
 - `model: Capell\Insights\Manifest\InsightsModelsContribution`
-- `overview-stat: Capell\Insights\Manifest\InsightsOverviewStatsContribution`
 - `route: Capell\Insights\Manifest\InsightsRoutesContribution`
 - `scheduled-job: Capell\Insights\Manifest\InsightsDailyRollupsScheduleContribution`
 - `scheduled-job: Capell\Insights\Manifest\InsightsPurgeScheduleContribution`

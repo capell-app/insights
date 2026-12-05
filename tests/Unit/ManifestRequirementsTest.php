@@ -13,13 +13,10 @@ use Capell\Core\Support\Manifest\ManifestValidator;
 use Capell\Insights\Console\Commands\PurgeInsightsDataCommand;
 use Capell\Insights\Console\Commands\RebuildInsightsDailyRollupsCommand;
 use Capell\Insights\Filament\Pages\InsightsPage;
-use Capell\Insights\Filament\Widgets\AcquisitionSourcesFilamentWidget;
-use Capell\Insights\Filament\Widgets\InsightsOverviewStatsFilamentWidget;
-use Capell\Insights\Filament\Widgets\LiveInsightsStatsFilamentWidget;
-use Capell\Insights\Filament\Widgets\PopularPagesFilamentWidget;
+use Capell\Insights\Filament\Widgets\DashboardTopPagesTable;
+use Capell\Insights\Filament\Widgets\DashboardTrafficChart;
 use Capell\Insights\Filament\Widgets\RecentJourneysFilamentWidget;
 use Capell\Insights\Filament\Widgets\TopActionsFilamentWidget;
-use Capell\Insights\Filament\Widgets\TrendingPagesFilamentWidget;
 use Capell\Insights\Health\InsightsHealthCheck;
 use Capell\Insights\Manifest\InsightsDailyRollupsScheduleContribution;
 use Capell\Insights\Manifest\InsightsHealthContribution;
@@ -193,17 +190,10 @@ it('declares the shipped admin page, widgets, models, routes, and overview stats
         ]);
 
     expect(insightsContribution($manifest, 'dashboard-widget')['widgetClasses'] ?? null)->toBe([
-        InsightsOverviewStatsFilamentWidget::class,
-        PopularPagesFilamentWidget::class,
-        TrendingPagesFilamentWidget::class,
-        LiveInsightsStatsFilamentWidget::class,
         RecentJourneysFilamentWidget::class,
         TopActionsFilamentWidget::class,
-        AcquisitionSourcesFilamentWidget::class,
-    ])->and(insightsContribution($manifest, 'overview-stat')['keys'] ?? null)->toBe([
-        'overview-stat:insights_overview.page-views',
-        'overview-stat:insights_overview.unique-visits',
-        'overview-stat:insights_overview.clicks',
+        DashboardTrafficChart::class,
+        DashboardTopPagesTable::class,
     ])->and(insightsContribution($manifest, 'model')['modelClasses'] ?? null)->toBe([
         InsightsVisit::class,
         InsightsConsent::class,
@@ -282,18 +272,15 @@ it('uses concrete contribution marker classes with the expected contracts', func
     }
 
     $dashboardFilamentWidgetContributionClass = insightsContribution($manifest, 'dashboard-widget')['class'] ?? null;
-    $overviewStatContributionClass = insightsContribution($manifest, 'overview-stat')['class'] ?? null;
 
     throw_unless(is_string($dashboardFilamentWidgetContributionClass), RuntimeException::class, 'Expected Insights dashboard widget contribution class.');
-    throw_unless(is_string($overviewStatContributionClass), RuntimeException::class, 'Expected Insights overview stat contribution class.');
 
     expect(class_implements(InsightsRoutesContribution::class))->toContain(RegistersExtensionRoute::class)
         ->and(class_implements(InsightsPurgeScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and(class_implements(InsightsDailyRollupsScheduleContribution::class))->toContain(RunsScheduledExtensionJob::class)
         ->and(class_implements(InsightsSettingsContribution::class))->toContain(RegistersExtensionSetting::class)
         ->and(class_implements(InsightsHealthContribution::class))->toContain(ChecksExtensionHealth::class)
-        ->and(class_implements($dashboardFilamentWidgetContributionClass))->toContain(RegistersExtensionFilamentWidget::class)
-        ->and(class_implements($overviewStatContributionClass))->toContain(RegistersExtensionFilamentWidget::class);
+        ->and(class_implements($dashboardFilamentWidgetContributionClass))->toContain(RegistersExtensionFilamentWidget::class);
 });
 
 it('keeps marketplace screenshots backed by committed assets', function (): void {

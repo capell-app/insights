@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Actions;
 
-use Capell\Insights\Data\InsightsJourneyStepData;
 use Capell\Insights\Data\InsightsWindowData;
+use Capell\Insights\Models\InsightsEvent;
 use Capell\Insights\Models\InsightsVisit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -54,17 +55,24 @@ final class BuildRecentJourneysQueryAction
         }
 
         return $query
+            ->with(['events' => function (Builder|Relation $events) use ($window): void {
+                $events->orderBy('sequence')->oldest('occurred_at');
+                if ($window instanceof InsightsWindowData) {
+                    $events->whereBetween('occurred_at', [$window->startsAt, $window->endsAt])
+                        ->when($window->languageId !== null, fn (Builder $query): Builder => $query->where('language_id', $window->languageId));
+                }
+            }])
             ->get()
-            ->map(function (InsightsVisit $visit) use ($window): array {
-                $timeline = BuildJourneyTimelineAction::run($visit, $window);
-                $lastStep = $timeline->last();
+            ->map(function (InsightsVisit $visit): array {
+                $events = $visit->events;
+                $lastEvent = $events->last();
 
                 return [
                     'id' => (int) $visit->getKey(),
                     'visit' => $visit->uuid,
-                    'steps' => (int) $timeline->count(),
+                    'steps' => $events->count(),
                     'landing_url' => (string) $visit->landing_url,
-                    'last_path' => $lastStep instanceof InsightsJourneyStepData ? $lastStep->path : '',
+                    'last_path' => $lastEvent instanceof InsightsEvent ? (string) $lastEvent->path : '',
                 ];
             })
             ->values();
