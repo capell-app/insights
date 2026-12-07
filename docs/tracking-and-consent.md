@@ -95,6 +95,40 @@ Enablement, the tracking toggles, consent for all regions, the policy version, h
 | `capell-insights.ignored_selectors`               | Click targets the frontend tracker should skip.                                                                                                                         |
 | `capell-insights.tables.*`                        | Table-name overrides, also used when registering protected tables.                                                                                                      |
 
+## Track a Link or Button as an Event
+
+Give any link, button or other element a `data-capell-insights-event` name, and a click on it records a custom event under that name:
+
+```html
+<a
+    href="/demo"
+    data-capell-insights-event="open_demo"
+    data-capell-insights-location="home.hero"
+    >Try the demo</a
+>
+```
+
+- The name uses lower-case letters, digits and underscores, up to 64 characters (`open_demo`, `pricing_viewed`). The tracker drops any other name, and the events endpoint refuses it.
+- The event is recorded whether or not **Track clicks** is on, because someone marked the element on purpose. Consent, privacy signals and **Ignored selectors** still apply.
+- A marked element is not also counted as an automatic click.
+- `data-capell-insights-label` and `data-capell-insights-location` add a label and a location, as they do for clicks.
+
+In Blade or on a Filament action, link or button, set the name in one place. Both check it against the pattern, and the Blade directive escapes it:
+
+<!-- prettier-ignore -->
+```blade
+<a href="/demo" @insightsEvent('open_demo', 'home.hero')>Try the demo</a>
+```
+
+```php
+Action::make('demo')->url('/demo')
+    ->extraAttributes(TrackedEvent::attributes('open_demo', 'home.hero'), merge: true);
+```
+
+`TrackedEvent` is `Capell\Insights\Support\TrackedEvent`; any Filament component with `extraAttributes()` takes its attributes. The event is recorded only on pages the Insights tracker runs on, which are the public pages.
+
+In the rich text editor, open a link's dialog and fill in **Track as event** with the name. The editor keeps it on the link, and the public page keeps it through sanitising. Clear the field to stop tracking the link. Rich text has no buttons, so editors mark links; a developer marks a button with the attribute or the helpers above.
+
 ## Record a Custom Action
 
 Use `RecordCustomActionAction` for server-side events that are not browser clicks or page views.

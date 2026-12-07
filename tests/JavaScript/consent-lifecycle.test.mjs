@@ -32,7 +32,7 @@ for (const transport of ['fetch', 'beacon']) {
             assert.equal(sent.length + beaconCount, 1)
             tabA.api.track({
                 type: 'custom',
-                event_name: 'queued-before-withdrawal-in-other-tab',
+                event_name: 'queued_before_withdrawal_in_other_tab',
             })
             assert.equal(
                 await tabB.api.consent({ status: 'rejected_non_essential' }),
@@ -46,7 +46,7 @@ for (const transport of ['fetch', 'beacon']) {
             if (reconcileAt === 'flush') tabA.api.flush()
             tabA.api.track({
                 type: 'custom',
-                event_name: 'after-withdrawal-in-other-tab',
+                event_name: 'after_withdrawal_in_other_tab',
             })
             if (reconcileAt === 'enqueue') assert.equal(tabA.timerCount(), 0)
             tabA.api.flush()
@@ -62,7 +62,7 @@ for (const transport of ['fetch', 'beacon']) {
             tabA.storageChanged()
             tabA.api.track({
                 type: 'custom',
-                event_name: 'after-remote-reacceptance',
+                event_name: 'after_remote_reacceptance',
             })
             tabA.api.flush()
             assert.deepEqual(tabA.events(), sent)
@@ -97,7 +97,7 @@ for (const changedDecision of ['expired', 'obsolete', 'removed', 'malformed']) {
         page.storageChanged(
             changedDecision === 'removed' ? null : 'capell_insights_consent',
         )
-        page.api.track({ type: 'custom', event_name: 'after-change' })
+        page.api.track({ type: 'custom', event_name: 'after_change' })
         page.api.flush()
         assert.deepEqual(page.events(), sent)
     })
@@ -239,7 +239,7 @@ for (const consentPersistence of ['delayed', 'delayed-json']) {
                 )
                 tabA.api.track({
                     type: 'custom',
-                    event_name: 'after-withdrawal',
+                    event_name: 'after_withdrawal',
                 })
                 tabA.api.flush()
                 await tabA.runTimers()
@@ -266,7 +266,7 @@ for (const withdrawal of ['rejected', 'removed', 'cleared']) {
             const sent = tabA.events()
             tabA.api.track({
                 type: 'custom',
-                event_name: 'queued-before-withdrawal',
+                event_name: 'queued_before_withdrawal',
             })
             let withdrawn = null
             if (withdrawal === 'rejected') {
@@ -285,7 +285,7 @@ for (const withdrawal of ['rejected', 'removed', 'cleared']) {
                 await tabA.api.restoreConsent({ status: 'accepted_all' }),
                 false,
             )
-            tabA.api.track({ type: 'custom', event_name: 'after-withdrawal' })
+            tabA.api.track({ type: 'custom', event_name: 'after_withdrawal' })
             tabA.api.flush()
             await tabA.runTimers()
             assert.deepEqual(tabA.events(), sent)
@@ -296,12 +296,12 @@ for (const withdrawal of ['rejected', 'removed', 'cleared']) {
             )
             tabA.api.track({
                 type: 'custom',
-                event_name: 'after-local-reacceptance',
+                event_name: 'after_local_reacceptance',
             })
             tabA.api.flush()
             assert.equal(
                 tabA.events().at(-1).event_name,
-                'after-local-reacceptance',
+                'after_local_reacceptance',
             )
         })
     }
@@ -370,7 +370,7 @@ for (const notificationAt of [
             tabA.storageChanged('capell_insights_consent', olderWithdrawal)
         tabA.api.track({
             type: 'custom',
-            event_name: 'after-fresh-local-acceptance',
+            event_name: 'after_fresh_local_acceptance',
         })
         tabA.api.flush()
         assert.equal(
@@ -380,7 +380,7 @@ for (const notificationAt of [
         )
         assert.equal(
             tabA.events().at(-1)?.event_name,
-            'after-fresh-local-acceptance',
+            'after_fresh_local_acceptance',
             'the earlier withdrawal must not revoke a later explicit acceptance',
         )
     })
@@ -402,7 +402,7 @@ for (const remoteReacceptance of [false, true]) {
         const sent = tabA.events()
         tabA.api.track({
             type: 'custom',
-            event_name: 'queued-before-withdrawal',
+            event_name: 'queued_before_withdrawal',
         })
         assert.equal(tabA.timerCount(), 1)
 
@@ -421,7 +421,7 @@ for (const remoteReacceptance of [false, true]) {
         tabA.advanceTime(1000)
         tabA.storageChanged('capell_insights_consent', newerWithdrawal)
         assert.equal(tabA.timerCount(), 0)
-        tabA.api.track({ type: 'custom', event_name: 'after-new-withdrawal' })
+        tabA.api.track({ type: 'custom', event_name: 'after_new_withdrawal' })
         tabA.api.flush()
         await tabA.runTimers()
         assert.deepEqual(tabA.events(), sent)
@@ -442,14 +442,14 @@ for (const withdrawn of [null, '{']) {
         const sent = page.events()
         page.api.track({
             type: 'custom',
-            event_name: 'queued-before-withdrawal',
+            event_name: 'queued_before_withdrawal',
         })
         assert.equal(page.timerCount(), 1)
         // Another removal or malformed write followed by remote reacceptance
         // leaves an indistinguishable withdrawal notification in the task queue.
         page.storageChanged('capell_insights_consent', withdrawn)
         assert.equal(page.timerCount(), 0)
-        page.api.track({ type: 'custom', event_name: 'after-withdrawal' })
+        page.api.track({ type: 'custom', event_name: 'after_withdrawal' })
         page.api.flush()
         await page.runTimers()
         assert.deepEqual(page.events(), sent)
@@ -472,12 +472,12 @@ test('a withdrawal observed on the initial storage read predates a fresh local a
     page.storageChanged('capell_insights_consent', withdrawn)
     page.api.track({
         type: 'custom',
-        event_name: 'after-fresh-local-acceptance',
+        event_name: 'after_fresh_local_acceptance',
     })
     page.api.flush()
     assert.equal(
         page.events().at(-1)?.event_name,
-        'after-fresh-local-acceptance',
+        'after_fresh_local_acceptance',
     )
 })
 
@@ -503,13 +503,13 @@ for (const initialDecision of ['missing', 'rejected']) {
             page.events().map((event) => event.type),
             ['page_view'],
         )
-        page.api.track({ type: 'custom', event_name: 'after-acceptance' })
+        page.api.track({ type: 'custom', event_name: 'after_acceptance' })
         page.api.flush()
-        assert.equal(page.events().at(-1).event_name, 'after-acceptance')
+        assert.equal(page.events().at(-1).event_name, 'after_acceptance')
         const sent = page.events()
         page.api.track({
             type: 'custom',
-            event_name: 'queued-before-shared-change',
+            event_name: 'queued_before_shared_change',
         })
         page.replaceStoredConsent({
             status: 'rejected_non_essential',
@@ -517,7 +517,7 @@ for (const initialDecision of ['missing', 'rejected']) {
             policy_version: '1.0',
             decided_at: new Date(page.now() - 1).toISOString(),
         })
-        page.api.track({ type: 'custom', event_name: 'after-shared-change' })
+        page.api.track({ type: 'custom', event_name: 'after_shared_change' })
         page.api.flush()
         assert.deepEqual(page.events(), sent)
         assert.equal(page.timerCount(), 0)

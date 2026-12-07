@@ -12,6 +12,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class InsightsBeaconController
@@ -25,7 +26,7 @@ class InsightsBeaconController
         }
 
         $visitUuid = IngestInsightsBeaconAction::run(
-            InsightsBeaconData::fromValidated($request->validate($this->rules())),
+            InsightsBeaconData::fromValidated($request->validate($this->rules($request))),
             $request,
         );
 
@@ -41,7 +42,7 @@ class InsightsBeaconController
     /**
      * @return array<string, mixed>
      */
-    private function rules(): array
+    private function rules(Request $request): array
     {
         return [
             'visit_id' => ['nullable', 'string', 'max:80'],
@@ -52,7 +53,7 @@ class InsightsBeaconController
             'events.*.url' => ['required', 'url', 'max:512', $this->pathMaxRule()],
             'events.*.title' => ['nullable', 'string', 'max:255'],
             'events.*.occurred_at' => ['nullable', 'date'],
-            'events.*.event_name' => ['nullable', 'string', 'max:100'],
+            'events.*.event_name' => ['nullable', 'string', 'max:100', $this->customEventNameRule($request)],
             'events.*.label' => ['nullable', 'string', 'max:255'],
             'events.*.location' => ['nullable', 'string', 'max:255'],
             'events.*.target_selector' => ['nullable', 'string', 'max:500'],
@@ -66,6 +67,21 @@ class InsightsBeaconController
             'events.*.metadata.conversion_value' => ['nullable', 'numeric', 'between:0,' . self::MAX_CONVERSION_VALUE],
             'events.*.metadata.conversion_currency' => ['nullable', 'string', 'size:3'],
         ];
+    }
+
+    /**
+     * A custom event is a named tracked action (data-capell-insights-event), so its name
+     * follows the same pattern the tracker and the authoring helpers enforce.
+     */
+    private function customEventNameRule(Request $request): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            $type = $request->input(Str::replaceLast('.event_name', '.type', $attribute));
+
+            if ($type === InsightsEventType::Custom->value && (! is_string($value) || preg_match(InsightsEventType::TRACKED_EVENT_NAME_PATTERN, $value) !== 1)) {
+                $fail(__('capell-insights::validation.tracked_event_name'));
+            }
+        };
     }
 
     private function pathMaxRule(): Closure

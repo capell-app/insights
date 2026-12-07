@@ -24,6 +24,8 @@ return [
     'to' => 'Bis',
     'show_trending' => 'Seiten mit Zuwachs anzeigen',
     'apply' => 'Arbeitsbereich aktualisieren',
+    'tracked_events' => 'Erfasste Ereignisse',
+    'tracked_event' => 'Erfasstes Ereignis',
     'visitors' => 'Besucher',
     'page_views' => 'Seitenaufrufe',
     'engagement' => 'Interaktion (Klicks)',

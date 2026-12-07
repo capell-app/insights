@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Capell\Admin\Data\Dashboard\DashboardKpiData;
 use Capell\Admin\Filament\Widgets\Dashboard\DashboardAlertsFilamentWidget;
 use Capell\Admin\Filament\Widgets\Dashboard\DashboardKpisFilamentWidget;
-use Capell\Admin\Tests\Fixtures\Models\RealSiteScopedAdminResourceUser;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
@@ -17,6 +16,7 @@ use Capell\Insights\Models\InsightsDailyRollup;
 use Capell\Insights\Models\InsightsEvent;
 use Capell\Insights\Models\InsightsVisit;
 use Capell\Insights\Support\Dashboard\InsightsDashboardFigures;
+use Capell\Insights\Tests\Fixtures\Models\SiteScopedUser;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Carbon\CarbonImmutable;
@@ -183,7 +183,7 @@ it('checks Insights authority per site for native charts top pages and fixed tra
             $editor->givePermissionTo($permission);
         }
 
-        $actor = new RealSiteScopedAdminResourceUser;
+        $actor = new SiteScopedUser;
         $actor->forceFill(['name' => 'Mixed Insights roles', 'email' => fake()->unique()->safeEmail(), 'password' => bcrypt('password')])->save();
         $actor->refresh();
         $actor->assignRoleForSite($siteA, $viewer);

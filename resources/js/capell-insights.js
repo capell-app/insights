@@ -29,6 +29,7 @@
     config.consentRequired = true
 
     var defaultIgnoredSelectors = ['[data-capell-insights-ignore]']
+    var trackedEventNamePattern = /^[a-z0-9_]{1,64}$/
     var sequence = 0
     var eventQueue = []
     var flushTimer = null
@@ -711,10 +712,7 @@
     // Lets the server ignore a batch it has already recorded.
     function newBeaconId() {
         try {
-            return window.crypto &&
-                typeof window.crypto.randomUUID === 'function'
-                ? window.crypto.randomUUID()
-                : null
+            return window.crypto?.randomUUID?.() ?? null
         } catch (error) {
             return null
         }
@@ -777,6 +775,17 @@
 
     function queueEvent(eventPayload) {
         if (!trackingAllowed()) {
+            return
+        }
+
+        // The events endpoint refuses a whole batch over one badly named custom event,
+        // so a name it would refuse never joins the queue.
+        if (
+            eventPayload.type === 'custom' &&
+            eventPayload.event_name != null &&
+            eventPayload.event_name !== '' &&
+            !trackedEventNamePattern.test(String(eventPayload.event_name))
+        ) {
             return
         }
 
@@ -905,8 +914,50 @@
         )
     }
 
+    // An element an editor or developer named with data-capell-insights-event records a
+    // custom event under that name. It was asked for explicitly, so it does not depend on
+    // the click-tracking settings, but consent and ignored selectors still apply.
+    function trackNamedEvent(clickedElement) {
+        var eventElement =
+            clickedElement &&
+            clickedElement.closest('[data-capell-insights-event]')
+
+        if (!eventElement) {
+            return false
+        }
+
+        var eventName = eventElement.getAttribute('data-capell-insights-event')
+
+        if (
+            !trackedEventNamePattern.test(eventName || '') ||
+            !trackingAllowed() ||
+            ignoredBySelector(clickedElement) ||
+            ignoredBySelector(eventElement)
+        ) {
+            return true
+        }
+
+        queueEvent({
+            type: 'custom',
+            event_name: eventName,
+            label: clickLabel(eventElement),
+            location: eventElement.getAttribute(
+                'data-capell-insights-location',
+            ),
+            metadata: {
+                nearest_landmark: nearestLandmark(eventElement),
+            },
+        })
+
+        return true
+    }
+
     function trackClick(event) {
         var clickedElement = trackedElementFromTarget(event.target)
+
+        if (trackNamedEvent(clickedElement)) {
+            return
+        }
 
         if (
             !config.trackClicks ||

@@ -36,6 +36,7 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "Insights",
             "class": "Capell\\Insights\\Manifest\\InsightsAdminPageContribution",
             "pageClass": "Capell\\Insights\\Filament\\Pages\\InsightsPage",
             "labelKey": "capell-insights::settings.fieldset",
@@ -104,6 +105,12 @@
             "settingsGroup": "insights"
         },
         {
+            "type": "asset",
+            "class": "Capell\\Insights\\Manifest\\InsightsAssetsContribution",
+            "surface": "admin",
+            "assets": ["tracked-event-link"]
+        },
+        {
             "type": "health-check",
             "class": "Capell\\Insights\\Manifest\\InsightsHealthContribution",
             "checkClass": "Capell\\Insights\\Health\\InsightsHealthCheck"
@@ -133,6 +140,9 @@
             ]
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": true,

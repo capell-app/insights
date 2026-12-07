@@ -35,6 +35,5 @@
 >
     {!! json_encode($insightsConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) !!}
 </script>
-<script>
-    {!! $insightsScript !!}
-</script>
+{{-- No whitespace around the body: its exact bytes are the CSP hash InsightsCspHashSources offers. --}}
+<script>{!! $insightsScript !!}</script>

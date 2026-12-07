@@ -59,6 +59,11 @@ final class BuildInsightsWorkspaceAction
             [__('capell-insights::widgets.action'), __('capell-insights::widgets.events')],
             $this->rowsFromCollection(BuildTopActionsQueryAction::run($window, 5)->map(fn (array $row): array => [$row['action'], (string) $row['events']])),
         );
+        $trackedEvents = new InsightsReportTableData(
+            __('capell-insights::workspace.tracked_events'),
+            [__('capell-insights::workspace.tracked_event'), __('capell-insights::widgets.events'), __('capell-insights::workspace.visitors')],
+            $this->rowsFromCollection(BuildTrackedEventsQueryAction::run($window)->map(fn (array $row): array => [$row['event_name'], (string) $row['events'], (string) $row['visitors']])),
+        );
         $acquisition = new InsightsReportTableData(
             __('capell-insights::widgets.acquisition_sources'),
             [__('capell-insights::workspace.source_type'), __('capell-insights::widgets.source'), __('capell-insights::workspace.arrivals')],
@@ -83,7 +88,7 @@ final class BuildInsightsWorkspaceAction
 
         return new InsightsWorkspaceData(
             metrics: $metrics,
-            sections: ['content' => [$popular, $trending], 'journeys' => [$journeys, $actions], 'acquisition' => [$acquisition], 'funnel' => [$funnel]],
+            sections: ['content' => [$popular, $trending], 'journeys' => [$journeys, $actions, $trackedEvents], 'acquisition' => [$acquisition], 'funnel' => [$funnel]],
             latestEventAt: $latestEventAt,
             stale: $latestEventAt instanceof CarbonImmutable && $latestEventAt->lessThan($window->endsAt->min(CarbonImmutable::now())->subDay()),
             trackingEnabled: $runtimeSettings->enabled,

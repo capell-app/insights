@@ -11,6 +11,10 @@ return [
     'automatic_click_tracking' => 'Automatische Klickerfassung',
     'default_consent_region' => 'Standardregion für Einwilligungen',
     'default_consent_region_helper' => 'Ausweichregion für Einwilligungen, die in den Insights-Einstellungen gespeichert wird und verwendet wird, wenn die automatische Regionserkennung nicht verfügbar ist. Lassen Sie das Feld leer, um capell-insights.default_consent_region zu verwenden. Ist auch dieser Konfigurationswert nicht gesetzt, ist die Ausweichregion unbekannt.',
+    'tracked_event' => [
+        'label' => 'Als Ereignis erfassen',
+        'helper' => 'Klicks auf diesen Link als Insights-Ereignis unter diesem Namen erfassen: Kleinbuchstaben, Ziffern und Unterstriche, zum Beispiel open_demo. Leer lassen, um ihn nicht zu erfassen.',
+    ],
     'event_types' => [
         'page_view' => 'Seitenaufruf',
         'click' => 'Klick',
@@ -19,6 +23,7 @@ return [
         'consent' => 'Einwilligung',
     ],
     'enabled' => 'Insights aktivieren',
+    'enabled_helper' => 'Schaltet das Insights-Tracking ein oder aus.',
     'fieldset' => 'Insights',
     'hash_visitor_data' => 'Besucherdaten hashen',
     'hash_visitor_data_helper' => 'Besucherkennungen werden nur als Einweg-Hashes gespeichert. Ist diese Option deaktiviert, wird überhaupt keine Besucherkennung gespeichert. Die Änderung betrifft nur Besuche und Einwilligungen, die nach dem Speichern erfasst werden.',

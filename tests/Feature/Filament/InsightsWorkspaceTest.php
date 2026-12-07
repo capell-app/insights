@@ -13,6 +13,7 @@ use Capell\Core\Models\Site;
 use Capell\Insights\Actions\BuildInsightsWorkspaceAction;
 use Capell\Insights\Actions\BuildJourneyTimelineAction;
 use Capell\Insights\Actions\BuildRecentJourneysQueryAction;
+use Capell\Insights\Data\InsightsReportTableData;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Filament\Pages\InsightsPage;
@@ -287,6 +288,29 @@ function insightsWorkspaceEvent(InsightsVisit $visit, string $path, string $at, 
         'path' => $path, 'url' => 'https://example.test' . $path, 'occurred_at' => $at, 'type' => $type, 'event_name' => $name,
     ]);
 }
+
+it('lists tracked custom events by name with events and visitors, within the window site and language', function (): void {
+    $language = Language::factory()->create();
+    $site = Site::factory()->create(['language_id' => $language->getKey()]);
+    $window = new InsightsWindowData(CarbonImmutable::parse('2026-09-02')->startOfDay(), CarbonImmutable::parse('2026-09-08')->endOfDay(), (int) $site->getKey(), (int) $language->getKey());
+    $first = insightsWorkspaceVisit($site, $language, '2026-09-03 10:00:00', 'a');
+    $second = insightsWorkspaceVisit($site, $language, '2026-09-04 10:00:00', 'b');
+    insightsWorkspaceEvent($first, '/', '2026-09-03 10:00:00', InsightsEventType::Custom, 'open_demo');
+    insightsWorkspaceEvent($first, '/', '2026-09-03 10:01:00', InsightsEventType::Custom, 'open_demo');
+    insightsWorkspaceEvent($second, '/', '2026-09-04 10:00:00', InsightsEventType::Custom, 'open_demo');
+    insightsWorkspaceEvent($second, '/pricing', '2026-09-04 10:05:00', InsightsEventType::Custom, 'pricing_viewed');
+    insightsWorkspaceEvent($second, '/', '2026-09-04 10:06:00', InsightsEventType::Click, 'link_click');
+    insightsWorkspaceEvent($second, '/', '2026-08-20 10:00:00', InsightsEventType::Custom, 'open_demo');
+    insightsWorkspaceEvent(insightsWorkspaceVisit(Site::factory()->create(), $language, '2026-09-04 10:00:00', 'c'), '/', '2026-09-04 10:00:00', InsightsEventType::Custom, 'open_demo');
+
+    $table = collect(BuildInsightsWorkspaceAction::run($window, false)->sections['journeys'])
+        ->first(fn (InsightsReportTableData $table): bool => $table->title === __('capell-insights::workspace.tracked_events'));
+
+    throw_unless($table instanceof InsightsReportTableData, RuntimeException::class, 'Expected a Tracked events table.');
+
+    expect($table->headings)->toBe([__('capell-insights::workspace.tracked_event'), __('capell-insights::widgets.events'), __('capell-insights::workspace.visitors')])
+        ->and($table->rows)->toBe([['open_demo', '3', '2'], ['pricing_viewed', '1', '1']]);
+});
 
 it('reports the saved tracking settings even when deployment config differs', function (): void {
     $site = Site::factory()->create();

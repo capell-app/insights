@@ -24,6 +24,8 @@ return [
     'to' => 'To',
     'show_trending' => 'Show trending pages',
     'apply' => 'Update workspace',
+    'tracked_events' => 'Tracked events',
+    'tracked_event' => 'Tracked event',
     'visitors' => 'Visitors',
     'page_views' => 'Page views',
     'engagement' => 'Engagement (clicks)',

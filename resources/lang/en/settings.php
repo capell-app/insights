@@ -12,6 +12,10 @@ return [
     'automatic_click_tracking' => 'Automatic click tracking',
     'default_consent_region' => 'Default consent region',
     'default_consent_region_helper' => 'Fallback consent region saved in Insights settings for use when automatic region detection is unavailable. Leave blank to use capell-insights.default_consent_region; if that config value is also unset, the fallback region is unknown.',
+    'tracked_event' => [
+        'label' => 'Track as event',
+        'helper' => 'Record a click on this link as an Insights event under this name: lower-case letters, digits and underscores, for example open_demo. Leave empty not to track it.',
+    ],
     'event_types' => [
         'page_view' => 'Page view',
         'click' => 'Click',
@@ -20,6 +24,7 @@ return [
         'consent' => 'Consent',
     ],
     'enabled' => 'Enable insights',
+    'enabled_helper' => 'Turns Insights tracking on or off.',
     'fieldset' => 'Insights',
     'hash_visitor_data' => 'Hash visitor data',
     'hash_visitor_data_helper' => 'Store visitor identifiers only as one-way hashes. When this is off, no visitor identifier is stored at all. The change affects only visits and consents recorded after you save.',

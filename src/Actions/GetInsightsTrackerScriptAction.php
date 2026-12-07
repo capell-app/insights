@@ -24,6 +24,8 @@ final class GetInsightsTrackerScriptAction
 
         throw_unless(is_string($contents), RuntimeException::class, 'Unable to read Capell Insights tracker script.');
 
-        return $contents;
+        throw_if(stripos($contents, '</script') !== false, RuntimeException::class, 'The Capell Insights tracker script must not contain a closing script tag.');
+
+        return trim($contents);
     }
 }

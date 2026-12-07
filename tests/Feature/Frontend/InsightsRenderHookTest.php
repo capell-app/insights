@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Capell\Core\Actions\Security\ResolveCspHashSourcesAction;
 use Capell\Core\Data\Rendering\RenderHookContext;
+use Capell\Core\Support\Security\CspHashSource;
 use Capell\Frontend\Contracts\FrontendContextReader;
 use Capell\Frontend\Data\FrontendRenderContextData;
 use Capell\Frontend\Enums\FrontendRenderAudience;
@@ -45,6 +47,23 @@ it('injects the frontend insights tracker at the end of the body', function (): 
         ->toContain(route('capell-insights.consent', [], false))
         ->toContain('"consentRequired":true')
         ->toContain('"ignoredSelectors":["[data-capell-insights-ignore]","[wire\\\\:click]"]');
+});
+
+it('offers a CSP hash for every executable inline script the tracker writes into the page', function (): void {
+    // Cached pages are served without PHP, so a strict policy can only accept the inline tracker
+    // by the hash of its exact bytes; without it, enforcing the policy silences analytics.
+    /** @var RenderHookRegistry<RenderHookContext> $registry */
+    $registry = resolve(RenderHookRegistry::class);
+    $output = $registry->renderAll(RenderHookLocation::BodyEnd);
+
+    preg_match_all('#<script(?![^>]*\\ssrc=)(?![^>]*type="application/(?:ld\\+)?json")[^>]*>(.*?)</script>#s', $output, $matches);
+    $hashes = ResolveCspHashSourcesAction::run()->script;
+
+    expect($matches[1])->not->toBeEmpty();
+
+    foreach ($matches[1] as $body) {
+        expect($hashes)->toContain(CspHashSource::forContent($body));
+    }
 });
 
 it('renders compact mobile consent actions with their accessible controls intact', function (): void {

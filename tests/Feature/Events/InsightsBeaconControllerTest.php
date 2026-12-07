@@ -276,6 +276,21 @@ it('stores click location fields', function (): void {
         ->and($metadata->nearestLandmark)->toBe('main');
 });
 
+it('stores a named custom event and refuses a custom event whose name breaks the tracked-event pattern', function (): void {
+    $visit = InsightsVisit::factory()->create([
+        'consent_region' => InsightsConsentRegion::OutsideUkOrEurope,
+        'consent_status' => InsightsConsentStatus::Pending,
+    ]);
+    $post = fn (string $name) => $this->withCredentials()->withCookie(RecordInsightsEventsAction::VISIT_COOKIE, $visit->uuid)
+        ->postJson(route('capell-insights.events'), clickPayload($visit, ['type' => InsightsEventType::Custom->value, 'event_name' => $name]));
+
+    $post('open_demo')->assertNoContent();
+    $post('Open Demo!')->assertUnprocessable();
+    $post(str_repeat('a', 65))->assertUnprocessable();
+
+    expect(InsightsEvent::query()->where('type', InsightsEventType::Custom)->pluck('event_name')->all())->toBe(['open_demo']);
+});
+
 it('skips events on ignored paths', function (): void {
     $visit = InsightsVisit::factory()->create([
         'consent_region' => InsightsConsentRegion::OutsideUkOrEurope,

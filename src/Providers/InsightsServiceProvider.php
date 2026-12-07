@@ -7,9 +7,13 @@ namespace Capell\Insights\Providers;
 use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
 use Capell\Admin\Facades\CapellAdmin;
 use Capell\Core\Actions\Install\RegisterProviderCommandsInCurrentProcessAction;
+use Capell\Core\Contracts\Security\ProvidesCspHashSources;
+use Capell\Core\Enums\HtmlSanitizerProfile;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Support\Packages\AbstractPackageServiceProvider;
 use Capell\Core\Support\Privacy\PrivacySubjectRegistry;
+use Capell\Core\Support\Security\HtmlSanitizerProfileExtension;
+use Capell\Core\Support\Security\HtmlSanitizerProfileRegistry;
 use Capell\Core\Support\TableName;
 use Capell\Frontend\Enums\RenderHookLocation;
 use Capell\Frontend\Events\FrontendRenderPreparing;
@@ -28,8 +32,11 @@ use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Settings\InsightsSettingsMigrationProvider;
 use Capell\Insights\Support\Privacy\InsightsPrivacyContributor;
 use Capell\Insights\Support\RenderHooks\RegisterInsightsTrackerHook;
+use Capell\Insights\Support\Security\InsightsCspHashSources;
+use Capell\Insights\Support\TrackedEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Override;
@@ -115,6 +122,11 @@ final class InsightsServiceProvider extends AbstractPackageServiceProvider
             );
         }
 
+        // The tracker is inlined into cached pages, so a hash-based CSP needs its hash.
+        $this->app->tag([InsightsCspHashSources::class], ProvidesCspHashSources::TAG);
+
+        $this->registerTrackedEventAuthoring();
+
         $this->registerModels()
             ->registerSettings()
             ->registerPrivacyContributors()
@@ -136,6 +148,23 @@ final class InsightsServiceProvider extends AbstractPackageServiceProvider
     protected function isPackageInstalled(): bool
     {
         return CapellCore::isPackageInstalled(self::$packageName);
+    }
+
+    /**
+     * One place for a developer to mark something as a tracked event in Blade: the insightsEvent
+     * directive. Filament components take TrackedEvent::attributes() as extra attributes.
+     */
+    private function registerTrackedEventAuthoring(): void
+    {
+        Blade::directive('insightsEvent', static fn (string $expression): string => '<?php echo \\' . TrackedEvent::class . '::html(' . $expression . '); ?>');
+
+        // Rich text keeps an editor's "Track as event" name on links (TrackedEventRichContentPlugin).
+        if ($this->app->bound(HtmlSanitizerProfileRegistry::class)) {
+            resolve(HtmlSanitizerProfileRegistry::class)->extend(
+                HtmlSanitizerProfile::RichText,
+                new HtmlSanitizerProfileExtension(elements: ['a' => [TrackedEvent::ATTRIBUTE]]),
+            );
+        }
     }
 
     private function publishSettingsMigrations(): void

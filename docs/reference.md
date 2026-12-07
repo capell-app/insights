@@ -91,6 +91,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `BuildPopularPagesQueryAction`
 - `BuildRecentJourneysQueryAction`
 - `BuildTopActionsQueryAction`
+- `BuildTrackedEventsQueryAction`
 - `CanRecordForInsightsVisitAction`
 - `CanRecordInsightsForSiteAction`
 - `CreateInsightsVisitAction`
@@ -160,6 +161,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 ### Manifest contributions
 
 - `admin-page: Capell\Insights\Manifest\InsightsAdminPageContribution`
+- `asset: Capell\Insights\Manifest\InsightsAssetsContribution`
 - `console-command: Capell\Insights\Manifest\InsightsConsoleCommandsContribution`
 - `dashboard-widget: Capell\Insights\Manifest\InsightsDashboardFilamentWidgetsContribution`
 - `health-check: Capell\Insights\Manifest\InsightsHealthContribution`

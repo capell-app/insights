@@ -21,6 +21,10 @@ use Capell\Insights\Filament\Widgets\RecentJourneysFilamentWidget;
 use Capell\Insights\Filament\Widgets\TopActionsFilamentWidget;
 use Capell\Insights\Support\Dashboard\InsightsDashboardAlertContributor;
 use Capell\Insights\Support\Dashboard\InsightsDashboardKpiContributor;
+use Capell\Insights\Support\RichEditor\TrackedEventRichContentPlugin;
+use Filament\Forms\Components\RichEditor;
+use Filament\Support\Assets\Js;
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\ServiceProvider;
 use Override;
 
@@ -36,11 +40,30 @@ class AdminServiceProvider extends ServiceProvider
 
     protected function bootInstalledRuntime(): void
     {
+        $this->registerTrackedEventEditor();
+
         $this
             ->registerDashboardSettingsContributor()
             ->registerPages()
             ->registerDashboardFilamentWidgets()
             ->registerMarketingStudioActions();
+    }
+
+    /**
+     * Every rich editor gets the "Track as event" link field; Filament merges plugins, so this
+     * adds to any a form configures itself.
+     */
+    private function registerTrackedEventEditor(): void
+    {
+        FilamentAsset::register([
+            Js::make(TrackedEventRichContentPlugin::ASSET, __DIR__ . '/../../resources/js/tracked-event-link.js')
+                ->module()
+                ->loadedOnRequest(),
+        ], package: InsightsServiceProvider::$name);
+
+        RichEditor::configureUsing(static function (RichEditor $editor): void {
+            $editor->plugins([new TrackedEventRichContentPlugin]);
+        });
     }
 
     private function registerDashboardSettingsContributor(): self

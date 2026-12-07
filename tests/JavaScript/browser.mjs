@@ -13,6 +13,7 @@ export function browser({
     consentExpiresDays = 180,
     consentRestorationRequired = false,
     privacy = {},
+    configOverrides = {},
     storageUnavailable = false,
     storageWriteUnavailable = false,
     sharedStorage = new Map(),
@@ -67,6 +68,7 @@ export function browser({
         honorPrivacySignals: true,
         trackPageViews: true,
         trackClicks: true,
+        ...configOverrides,
     }
     const choices = { hidden: true }
     const banner = {

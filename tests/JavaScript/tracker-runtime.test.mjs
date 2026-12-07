@@ -424,3 +424,89 @@ test('bfcache restoration cannot reuse a permissive policy before a new strict p
     assert.deepEqual(page.events(), sent)
     assert.equal(page.bannerVisible(), true)
 })
+
+const eventButton = (name, { ignored = false } = {}) => {
+    const attributes = {
+        'data-capell-insights-event': name,
+        'data-capell-insights-label': 'Try the demo',
+        'data-capell-insights-location': 'hero',
+    }
+    const button = {
+        nodeType: 1,
+        tagName: 'A',
+        textContent: 'Try the demo',
+        matches: (selector) => selector === 'a[href]',
+        getAttribute: (name) => attributes[name] ?? null,
+        closest: (selector) => {
+            if (selector === '[data-capell-insights-event]') return button
+            if (
+                selector ===
+                'a[href], button, input[type="submit"], button[type="submit"]'
+            )
+                return button
+            if (selector === '[data-capell-insights-ignore]' && ignored)
+                return button
+            return null
+        },
+    }
+    return button
+}
+
+test('an element marked with a tracked event name records one custom event, even with click tracking off', async () => {
+    const page = browser({
+        configOverrides: { trackClicks: false, automaticClickTracking: true },
+    })
+    page.resolve({ consent_required: false })
+    await settle()
+    page.click(eventButton('open_demo'))
+    page.click(eventButton('Not A Valid Name!'))
+    page.click(eventButton('open_demo', { ignored: true }))
+    page.api.flush()
+    const events = page.events().filter((event) => event.type !== 'page_view')
+    assert.equal(events.length, 1)
+    assert.equal(events[0].type, 'custom')
+    assert.equal(events[0].event_name, 'open_demo')
+    assert.equal(events[0].label, 'Try the demo')
+    assert.equal(events[0].location, 'hero')
+})
+
+test('a tracked event element is not also recorded as an automatic click', async () => {
+    const page = browser({ configOverrides: { automaticClickTracking: true } })
+    page.resolve({ consent_required: false })
+    await settle()
+    page.click(eventButton('open_demo'))
+    page.api.flush()
+    const events = page.events().filter((event) => event.type !== 'page_view')
+    assert.deepEqual(
+        events.map((event) => event.type),
+        ['custom'],
+    )
+})
+
+test('a tracked event is not recorded without consent', async () => {
+    const page = browser()
+    page.resolve({ consent_required: true })
+    await settle()
+    page.clickConsent('reject')
+    page.click(eventButton('open_demo'))
+    page.api?.flush()
+    assert.equal(
+        page.events().filter((event) => event.type === 'custom').length,
+        0,
+    )
+})
+
+test('the track API drops a custom event whose name the events endpoint would refuse', async () => {
+    const page = browser()
+    page.resolve({ consent_required: false })
+    await settle()
+    page.api.track({ type: 'custom', event_name: 'campaign.lead' })
+    page.api.track({ type: 'custom', event_name: 'open_demo' })
+    page.api.track({ type: 'click', event_name: 'any-click-name' })
+    page.api.flush()
+    const events = page.events().filter((event) => event.type !== 'page_view')
+    assert.deepEqual(
+        events.map((event) => event.event_name),
+        ['open_demo', 'any-click-name'],
+    )
+})

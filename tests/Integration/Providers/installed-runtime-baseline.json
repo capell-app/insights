@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "19cecc914f0147bd07a2c980a24ea21dd0600b24",
+                "commit": "64bb222293742974aac2b9f66f4f3587514d9915",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "e43b3b69898c4162571df043462ca5b1b7c25d7406d0dfe90d96034da9d6132f",
-                    "Providers/InsightsServiceProvider.php": "5b1ee318266adb41ab5f074cbae5523cb6f975959ea08c63ec4fc942d68cb20c",
+                    "Providers/AdminServiceProvider.php": "066306eaf33f9803a740843f43c336fc23288b5ea9d0e721bd949024e4282c75",
+                    "Providers/InsightsServiceProvider.php": "3be77d48e1839ee87237b6c1ec738e87ca1ebe2e905a1378c66737752c30e08c",
                     "Providers/MigrationMetadataServiceProvider.php": "d09f01bcfa10033394dd773fddcc95c49f5cbd03b93ea3dc651536d4837ab226"
                 },
                 "configure": null
@@ -27,6 +27,14 @@
                             "tag": null,
                             "type": "page"
                         }
+                    ]
+                ],
+                "assets": [
+                    [
+                        "Filament\\Support\\Assets\\Js",
+                        "tracked-event-link",
+                        "capell-insights",
+                        "<package>/src/Providers/../../resources/js/tracked-event-link.js"
                     ]
                 ],
                 "bindings": {
@@ -789,6 +797,21 @@
                             ]
                         }
                     },
+                    "Capell\\Core\\Support\\Security\\HtmlSanitizerProfileRegistry": {
+                        "extensions": {
+                            "rich_text": [
+                                [
+                                    "Capell\\Core\\Support\\Security\\HtmlSanitizerProfileExtension",
+                                    {
+                                        "elements": {
+                                            "a": ["data-capell-insights-event"]
+                                        },
+                                        "embedHosts": []
+                                    }
+                                ]
+                            ]
+                        }
+                    },
                     "Capell\\Core\\Support\\Settings\\SettingsSchemaRegistry": {
                         "schemas": {
                             "insights": {
@@ -905,6 +928,9 @@
                     ],
                     "capell.privacy.subject-exporter": [
                         "Capell\\Insights\\Support\\Privacy\\InsightsPrivacyContributor"
+                    ],
+                    "capell.security.csp_hash_source_provider": [
+                        "Capell\\Insights\\Support\\Security\\InsightsCspHashSources"
                     ]
                 },
                 "tags": {
@@ -922,6 +948,9 @@
                     ],
                     "capell.privacy.subject-exporter": [
                         "Capell\\Insights\\Support\\Privacy\\InsightsPrivacyContributor"
+                    ],
+                    "capell.security.csp_hash_source_provider": [
+                        "Capell\\Insights\\Support\\Security\\InsightsCspHashSources"
                     ]
                 },
                 "views": {
