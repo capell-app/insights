@@ -55,6 +55,21 @@
         window[consentCoordinatorKey] = consentWrites
     }
     var restoredConsentReady = config.consentRestorationRequired !== true
+    // Whether the server has confirmed, on this page, that this browser's visit
+    // records. Until it has, batches are sent so their response can be read.
+    var visitConfirmed = false
+    // A returning visitor's stored visit may no longer be theirs at the server
+    // (another address or browser, or a cleared cookie). The decision this
+    // browser still holds is then re-sent once per page: idle, pending,
+    // restored or failed.
+    var visitRestore = 'idle'
+    var visitRestoreEvents = []
+    var restoredVisitId = null
+    // Events already sent again once for a restored visit.
+    var resentEvents = new WeakSet()
+    // The visit the server named on this page, used when storage cannot keep it.
+    var pageVisitId = null
+    var visitStorageFailed = false
     // Core's consent decision for analytics, as reported by the server policy
     // (global privacy control, Do Not Track and the configured defaults).
     var providerDecision = null
@@ -133,7 +148,9 @@
 
         try {
             window.localStorage.setItem(visitStorageKey, visitId)
+            visitStorageFailed = false
         } catch (error) {
+            visitStorageFailed = true
             // Storage may be unavailable in private browsing or strict environments.
         }
     }
@@ -334,21 +351,23 @@
             keepalive: true,
         })
             .then(function (response) {
+                if (disposed || !handleResponse || !response.ok) {
+                    return
+                }
+
                 var contentType = response.headers.get('content-type') || ''
 
-                if (
-                    !disposed &&
-                    handleResponse &&
-                    response.ok &&
-                    contentType.indexOf('application/json') !== -1
-                ) {
-                    response
-                        .json()
-                        .then(function (response) {
-                            if (!disposed) handleResponse(response)
-                        })
-                        .catch(function () {})
+                if (contentType.indexOf('application/json') === -1) {
+                    handleResponse(null)
+                    return
                 }
+
+                response
+                    .json()
+                    .then(function (response) {
+                        if (!disposed) handleResponse(response)
+                    })
+                    .catch(function () {})
             })
             .catch(function () {})
     }
@@ -506,6 +525,8 @@
                         }
 
                         restoredConsentReady = true
+                        visitConfirmed = true
+                        pageVisitId = response.visit_id
                         storeVisitId(response.visit_id)
                         storeConsentDecision(
                             status,
@@ -735,7 +756,10 @@
 
         var events = eventQueue.splice(0, maxBatchSize)
 
-        var visitId = currentVisitId()
+        var visitId =
+            (visitStorageFailed && pageVisitId) ||
+            currentVisitId() ||
+            pageVisitId
 
         var payload = {
             visit_id: visitId,
@@ -755,14 +779,217 @@
             config.eventsUrl,
             payload,
             function (response) {
-                storeVisitId(response.visit_id)
+                if (response && response.consent_required === true) {
+                    restoreVisitConsent(events, visitId)
+                    return
+                }
+
+                visitConfirmed = true
+                if (response && typeof response.visit_id === 'string') {
+                    pageVisitId = response.visit_id
+                    storeVisitId(response.visit_id)
+                }
             },
-            !visitId,
+            !visitId || !visitConfirmed,
         )
 
         if (eventQueue.length) {
             scheduleFlush(0)
         }
+    }
+
+    // The server recorded nothing because it has no visit for this browser.
+    // Re-send the decision this browser still holds, keeping its date, then
+    // send the dropped events again for the visit it returns. Only a current
+    // grant is re-sent; a refusal, an expired or obsolete decision, a privacy
+    // signal or a withdrawal while the request is in flight sends nothing.
+    function restoreVisitConsent(events, postedVisitId) {
+        // A batch sent for the old visit before the decision was re-sent goes
+        // again, once, for the restored one. The restored visit itself being
+        // refused stops it: nothing is retried in a loop.
+        if (visitRestore === 'restored') {
+            var unsent = events.filter(function (event) {
+                return !resentEvents.has(event)
+            })
+
+            if (postedVisitId !== restoredVisitId && unsent.length) {
+                unsent.forEach(function (event) {
+                    resentEvents.add(event)
+                })
+                eventQueue = unsent.concat(eventQueue)
+                scheduleFlush(0)
+            } else {
+                visitRestore = 'failed'
+            }
+            return
+        }
+
+        if (visitRestore === 'pending') {
+            visitRestoreEvents = visitRestoreEvents.concat(events)
+            return
+        }
+
+        var decision = currentConsentDecision()
+
+        // A visit the server named on this page already carries this page's
+        // decision; it is not re-sent for it.
+        if (
+            visitRestore !== 'idle' ||
+            (postedVisitId !== null && postedVisitId === pageVisitId) ||
+            !decision ||
+            (decision.status !== 'accepted_all' &&
+                decision.status !== 'granular') ||
+            !consentIncludesInsights(decision.categories) ||
+            consentRequestPending ||
+            consentWrites.tail ||
+            !trackingAllowed()
+        ) {
+            return
+        }
+
+        var withdrawalRevision = sharedWithdrawalRevision
+        var categories = {}
+        ;['insights', 'marketing', 'preferences'].forEach(function (category) {
+            categories[category] = decision.categories.indexOf(category) !== -1
+        })
+        // The server dates the decision from its age on this browser's clock,
+        // so a wrong clock or time zone can never move it later.
+        function restoreJson() {
+            return JSON.stringify({
+                status: decision.status,
+                terms_accepted: true,
+                categories: categories,
+                restore: true,
+                policy_version: decision.policy_version,
+                decision_age_ms: Math.max(
+                    0,
+                    Math.round(Date.now() - Date.parse(decision.decided_at)),
+                ),
+            })
+        }
+
+        function stillGranted() {
+            var current = currentConsentDecision()
+
+            return (
+                !disposed &&
+                withdrawalRevision === sharedWithdrawalRevision &&
+                !!current &&
+                current.decided_at === decision.decided_at &&
+                consentIncludesInsights(current.categories) &&
+                trackingAllowed()
+            )
+        }
+
+        visitRestore = 'pending'
+        visitRestoreEvents = events.slice()
+
+        var performRequest = function () {
+            if (!stillGranted()) return Promise.resolve(false)
+
+            return fetch(config.consentUrl, {
+                method: 'POST',
+                body: restoreJson(),
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+            })
+                .then(function (response) {
+                    return response.ok ? response.json() : null
+                })
+                .then(function (response) {
+                    if (
+                        !response ||
+                        typeof response.visit_id !== 'string' ||
+                        response.visit_id === '' ||
+                        !consentIncludesInsights(response.enabled_categories)
+                    ) {
+                        return false
+                    }
+
+                    if (!stillGranted()) {
+                        return recordWithdrawalAfterRestore(request).then(
+                            function () {
+                                return false
+                            },
+                        )
+                    }
+
+                    storeVisitId(response.visit_id)
+                    restoredVisitId = response.visit_id
+                    pageVisitId = response.visit_id
+                    visitConfirmed = true
+                    return true
+                })
+                .catch(function () {
+                    return false
+                })
+        }
+        var request = consentWrites.tail
+            ? consentWrites.tail.then(performRequest)
+            : performRequest()
+        consentWrites.tail = request
+        return request
+            .then(function (restored) {
+                var held = visitRestoreEvents
+                visitRestoreEvents = []
+                visitRestore = restored ? 'restored' : 'failed'
+
+                if (restored && !disposed) {
+                    held.forEach(function (event) {
+                        resentEvents.add(event)
+                    })
+                    eventQueue = held.concat(eventQueue)
+                    flushEvents()
+                }
+            })
+            .finally(function () {
+                if (consentWrites.tail === request) consentWrites.tail = null
+            })
+    }
+
+    // The decision was withdrawn (in this or another tab) while it was being
+    // re-sent, after the server had recorded it. Record the withdrawal for the
+    // visit the server just set, so its latest decision is the refusal.
+    function recordWithdrawalAfterRestore(request) {
+        var current = readConsentDecision()
+
+        // A newer choice already queued behind this one is the last word at
+        // the server, so nothing is added here.
+        if (
+            (current && consentIncludesInsights(current.categories)) ||
+            consentWrites.tail !== request
+        ) {
+            return Promise.resolve()
+        }
+
+        var payload = {
+            policy_version: config.policyVersion,
+            status: 'rejected_non_essential',
+            terms_accepted: true,
+        }
+
+        if (
+            current &&
+            current.status === 'granular' &&
+            Array.isArray(current.categories)
+        ) {
+            payload.status = 'granular'
+            payload.categories = {
+                insights: false,
+                marketing: current.categories.indexOf('marketing') !== -1,
+                preferences: current.categories.indexOf('preferences') !== -1,
+            }
+        }
+
+        // Privacy Centre already holds a choice it made; it is not mirrored back.
+        if (sharedPrivacy()) payload.source = 'privacy-center'
+
+        return fetch(config.consentUrl, {
+            method: 'POST',
+            body: JSON.stringify(payload),
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+        }).catch(function () {})
     }
 
     function scheduleFlush(delay) {

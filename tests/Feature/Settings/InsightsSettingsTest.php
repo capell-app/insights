@@ -22,6 +22,7 @@ it('loads insights settings defaults', function (): void {
         'insights.policy_version',
         'insights.retention_days',
         'insights.hash_visitor_data',
+        'insights.record_country_and_device',
         'insights.ignored_paths',
         'insights.ignored_selectors',
     ];
@@ -34,7 +35,8 @@ it('loads insights settings defaults', function (): void {
         expect($settingsMigrator->exists($removedKey))->toBeFalse();
     }
 
-    expect(resolve(InsightsSettings::class)->retention_days)->toBe(365);
+    expect(resolve(InsightsSettings::class)->retention_days)->toBe(365)
+        ->and(resolve(InsightsSettings::class)->record_country_and_device)->toBeTrue();
     expect($settingsMigrator->exists('insights.track_form-builder'))->toBeFalse();
 });
 
@@ -70,6 +72,7 @@ it('round trips every advanced control through the collapsed settings form', fun
     $settings->retention_days = 42;
     $settings->policy_version = '2.0';
     $settings->hash_visitor_data = true;
+    $settings->record_country_and_device = false;
     $settings->ignored_paths = ['/private*', '/account*'];
     $settings->ignored_selectors = ['[data-private]'];
     $settings->save();

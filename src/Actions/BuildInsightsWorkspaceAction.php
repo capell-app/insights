@@ -11,10 +11,13 @@ use Capell\Core\Models\PageUrl;
 use Capell\Insights\Data\InsightsReportTableData;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Data\InsightsWorkspaceData;
+use Capell\Insights\Enums\InsightsDeviceType;
 use Capell\Insights\Models\InsightsEvent;
+use Capell\Insights\Support\InsightsCountryName;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
 use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -72,6 +75,8 @@ final class BuildInsightsWorkspaceAction
                 default => __('capell-insights::workspace.source_campaign'),
             }, $row['name'], (string) $row['count']], $current->topSources),
         );
+        $runtimeSettings = ResolveInsightsRuntimeSettingsAction::run();
+        [$countries, $devices] = $this->countryAndDeviceTables($window, $runtimeSettings->recordCountryAndDevice);
         $funnel = new InsightsReportTableData(
             __('capell-insights::workspace.funnel'),
             [__('capell-insights::widgets.action'), __('capell-insights::workspace.visitors'), __('capell-insights::workspace.conversion_rate')],
@@ -84,16 +89,47 @@ final class BuildInsightsWorkspaceAction
             ->max('occurred_at');
         $latestEventAt = is_string($latest) ? CarbonImmutable::parse($latest) : null;
 
-        $runtimeSettings = ResolveInsightsRuntimeSettingsAction::run();
-
         return new InsightsWorkspaceData(
             metrics: $metrics,
-            sections: ['content' => [$popular, $trending], 'journeys' => [$journeys, $actions, $trackedEvents], 'acquisition' => [$acquisition], 'funnel' => [$funnel]],
+            sections: ['content' => [$popular, $trending], 'journeys' => [$journeys, $actions, $trackedEvents], 'acquisition' => [$acquisition, $countries, $devices], 'funnel' => [$funnel]],
             latestEventAt: $latestEventAt,
             stale: $latestEventAt instanceof CarbonImmutable && $latestEventAt->lessThan($window->endsAt->min(CarbonImmutable::now())->subDay()),
             trackingEnabled: $runtimeSettings->enabled,
             consentRequiredEverywhere: $runtimeSettings->requireConsentForAllRegions,
         );
+    }
+
+    /**
+     * Visits recorded before the setting was switched off still show; when there are none, the
+     * empty state says recording is off rather than suggesting broader filters.
+     *
+     * @return array{0: InsightsReportTableData, 1: InsightsReportTableData}
+     */
+    private function countryAndDeviceTables(InsightsWindowData $window, bool $recording): array
+    {
+        $switchedOff = $recording ? null : (string) __('capell-insights::workspace.country_device_off');
+        $countries = new InsightsReportTableData(
+            __('capell-insights::widgets.top_countries'),
+            [__('capell-insights::widgets.country'), __('capell-insights::widgets.visits')],
+            $this->rowsFromCollection(BuildTopCountriesQueryAction::run($window, 10)
+                ->map(fn (array $row): array => [InsightsCountryName::for($row['country_code']), (string) $row['visits']])),
+            $switchedOff ?? (string) __('capell-insights::workspace.countries_empty'),
+        );
+
+        $deviceRows = BuildDeviceBreakdownQueryAction::run($window);
+        $totalVisits = $deviceRows->reduce(static fn (int $total, array $row): int => $total + $row['visits'], 0);
+        $devices = new InsightsReportTableData(
+            __('capell-insights::widgets.devices'),
+            [__('capell-insights::widgets.device'), __('capell-insights::widgets.visits'), __('capell-insights::widgets.share')],
+            $totalVisits < 1 ? [] : $this->rowsFromCollection($deviceRows->map(fn (array $row): array => [
+                InsightsDeviceType::from($row['device_type'])->getLabel(),
+                (string) $row['visits'],
+                (string) Number::percentage($row['visits'] / $totalVisits * 100, precision: 0, locale: app()->getLocale()),
+            ])),
+            $switchedOff,
+        );
+
+        return [$countries, $devices];
     }
 
     private function counts(InsightsWindowData $window): ActivityRangeData

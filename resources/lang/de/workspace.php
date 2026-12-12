@@ -47,6 +47,8 @@ return [
     'funnel_helper' => 'Geben Sie bis zu zehn benutzerdefinierte Ereignisnamen ein, einen pro Zeile, mit der Startaktion zuerst. Die Raten vergleichen jede Aktion mit der ersten; sie setzen keinen geordneten Verlauf voraus.',
     'conversion_rate' => 'Besucher / erste Aktion',
     'loading' => 'Dieser Bereich wird aktualisiert …',
+    'country_device_off' => 'Die Erfassung von Land und Gerät ist in den Insights-Einstellungen ausgeschaltet, daher kommen hier keine neuen Besuche hinzu. Schalten Sie „Land und Gerätetyp der Besucher erfassen“ ein, um sie wieder zu erfassen.',
+    'countries_empty' => 'Keine Besuche mit bekanntem Land in diesem Zeitraum. Länder werden nur erfasst, wenn Ihr Server eine Standortabfrage hat: einen GeoIP-Dienst oder einen Länder-Header des Edge-Servers.',
     'section_empty' => 'Keine passenden Datensätze in diesem Bereich. Weiten Sie die Filter aus oder prüfen Sie, ob die relevanten Ereignisse erfasst werden.',
     'export_digest_csv' => 'Digest-CSV herunterladen',
     'export_needs_site' => 'Wählen Sie eine Website, die Sie ansehen können, bevor Sie den Digest herunterladen.',

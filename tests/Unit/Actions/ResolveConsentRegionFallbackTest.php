@@ -52,8 +52,9 @@ it('requires consent after a caught provider exception regardless of saved or co
         ->and($location::class)->toBe(Location::class)
         ->and($location->default)->toBeTrue()
         ->and($location->iso_code)->toBe('US')
-        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::Unknown)
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
+        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::Unknown);
+    insightsNextFallbackRequest();
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
         ->and($service->lookups)->toBe(3);
 })->with([
     'strict configured fallback' => [null, 'uk_or_europe'],
@@ -84,8 +85,9 @@ it('rejects a real GeoIP fallback regardless of default configuration fields', f
         ->and($location->default)->toBe($defaultLocation['default'] ?? true)
         ->and($location->iso_code)->toBe('US')
         ->and($location->city)->toBe($defaultLocation['city'] ?? 'New Haven')
-        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::Unknown)
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
+        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::Unknown);
+    insightsNextFallbackRequest();
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
         ->and($service->lookups)->toBe(3);
 })->with([
     'partial location with false flag' => [['city' => 'Fallback city', 'default' => false]],
@@ -113,8 +115,9 @@ it('observes the real GeoIP provider result before fallback hydration or flag re
     $service = $geoip->getService();
     $this->assertInstanceOf(ReturningGeoIpService::class, $service);
 
-    expect(ResolveConsentRegionAction::run())->toBe($region)
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBe($consentRequired)
+    expect(ResolveConsentRegionAction::run())->toBe($region);
+    insightsNextFallbackRequest();
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBe($consentRequired)
         ->and($service->lookups)->toBe(2);
 })->with([
     'no result' => ['missing', InsightsConsentRegion::Unknown, true],
@@ -225,3 +228,12 @@ it('never asks GeoIP to locate internal client addresses that PHP treats as publ
     'carrier-grade NAT' => '100.64.0.10',
     'benchmarking range' => '198.18.0.10',
 ]);
+
+/**
+ * Starts the next request from the same visitor. A GeoIP provider is asked at most once a request,
+ * so a test of what happens across requests needs a new one for each.
+ */
+function insightsNextFallbackRequest(string $ip = '8.8.8.8'): void
+{
+    app()->instance('request', Request::create('/capell/insights/consent-policy', server: ['REMOTE_ADDR' => $ip]));
+}

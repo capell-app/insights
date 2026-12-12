@@ -136,7 +136,8 @@
                 "2026_11_12_000001_add_dedupe_key_to_insights_events_table",
                 "2026_11_12_000002_strip_query_strings_from_insights_visit_urls",
                 "2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table",
-                "2026_11_12_000004_create_insights_daily_visitors_table"
+                "2026_11_12_000004_create_insights_daily_visitors_table",
+                "2026_12_08_000001_add_country_and_device_to_insights_visits_table"
             ]
         }
     ],
@@ -260,9 +261,9 @@
     },
     "marketplace": {
         "summary": "Your own page view and click counts, with a consent banner for UK, EEA and Swiss visitors, and reports in the admin.",
-        "description": "Insights keeps visit statistics inside your Capell site. It records page views and clicks for each site and language, notes which campaign link or other site sent a visitor, and shows traffic and behaviour widgets plus a report page. The report reads traffic counts and trending pages from Core. Visitors in the UK, the EEA and Switzerland see a consent banner first, and tracking waits for their answer. A first-party cookie remembers the visit and any consent answer for up to a year. Works with Privacy Centre when you have it. Needs background jobs running on your server.",
+        "description": "Insights keeps visit statistics inside your Capell site. It records page views and clicks for each site and language, notes which campaign link or site sent a visitor, their country and device, and shows traffic and behaviour widgets plus a report page. The report reads traffic counts and trending pages from Core. Visitors in the UK, the EEA and Switzerland see a consent banner first, and tracking waits for their answer. A first-party cookie remembers the visit and any consent answer for up to a year. Works with Privacy Centre when you have it. Needs background jobs running on your server.",
         "problem": "You can't tell which pages get read without adding another analytics service.",
-        "outcome": "Popular pages, trending pages and visit sources in your admin, counted by your own site.",
+        "outcome": "Popular pages, trending pages, visit sources, countries and devices in your admin, counted by your own site.",
         "faq": [
             {
                 "question": "Does my visitor data go to an outside analytics company?",

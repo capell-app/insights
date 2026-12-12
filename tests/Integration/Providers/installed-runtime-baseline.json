@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "64bb222293742974aac2b9f66f4f3587514d9915",
+                "commit": "ad36399b797882a3ccd556bd28327a254254df1c",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "066306eaf33f9803a740843f43c336fc23288b5ea9d0e721bd949024e4282c75",
-                    "Providers/InsightsServiceProvider.php": "3be77d48e1839ee87237b6c1ec738e87ca1ebe2e905a1378c66737752c30e08c",
+                    "Providers/AdminServiceProvider.php": "d9948d3bf22094aed06e7433d7574431518e3c2b82854ee377362c40014bdca6",
+                    "Providers/InsightsServiceProvider.php": "3c45ed305a32beb9ee6b292b88f56c4ccfa3d6b0625ccc1b72e9d08aeee9a767",
                     "Providers/MigrationMetadataServiceProvider.php": "d09f01bcfa10033394dd773fddcc95c49f5cbd03b93ea3dc651536d4837ab226"
                 },
                 "configure": null
@@ -96,6 +96,7 @@
                         "ingest.throttle_per_minute": 30,
                         "policy_version": "1.0",
                         "purge_batch_size": 500,
+                        "record_country_and_device": true,
                         "require_consent_for_all_regions": false,
                         "require_signed_beacons": false,
                         "retention_days": 365,
@@ -164,6 +165,7 @@
                     "capell-insights.ingest.throttle_per_minute",
                     "capell-insights.policy_version",
                     "capell-insights.purge_batch_size",
+                    "capell-insights.record_country_and_device",
                     "capell-insights.require_consent_for_all_regions",
                     "capell-insights.require_signed_beacons",
                     "capell-insights.retention_days",
@@ -914,6 +916,9 @@
                     ]
                 ],
                 "tagged-consumers": {
+                    "capell-admin:page-resource-widget-extender": [
+                        "Capell\\Insights\\Support\\Admin\\PagesListTrafficWidgetExtender"
+                    ],
                     "capell.admin.dashboard-alerts": [
                         "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardAlertContributor"
                     ],
@@ -934,6 +939,9 @@
                     ]
                 },
                 "tags": {
+                    "capell-admin:page-resource-widget-extender": [
+                        "Capell\\Insights\\Support\\Admin\\PagesListTrafficWidgetExtender"
+                    ],
                     "capell.admin.dashboard-alerts": [
                         "Capell\\Insights\\Support\\Dashboard\\InsightsDashboardAlertContributor"
                     ],
@@ -1013,6 +1021,7 @@
                         "ingest.throttle_per_minute": 30,
                         "policy_version": "1.0",
                         "purge_batch_size": 500,
+                        "record_country_and_device": true,
                         "require_consent_for_all_regions": false,
                         "require_signed_beacons": false,
                         "retention_days": 365,
@@ -1081,6 +1090,7 @@
                     "capell-insights.ingest.throttle_per_minute",
                     "capell-insights.policy_version",
                     "capell-insights.purge_batch_size",
+                    "capell-insights.record_country_and_device",
                     "capell-insights.require_consent_for_all_regions",
                     "capell-insights.require_signed_beacons",
                     "capell-insights.retention_days",

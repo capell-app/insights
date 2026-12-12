@@ -40,12 +40,14 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `packages/insights/database/migrations/2026_11_12_000002_strip_query_strings_from_insights_visit_urls.php`
 - `packages/insights/database/migrations/2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table.php`
 - `packages/insights/database/migrations/2026_11_12_000004_create_insights_daily_visitors_table.php`
+- `packages/insights/database/migrations/2026_12_08_000001_add_country_and_device_to_insights_visits_table.php`
 
 ### Settings migrations
 
 - `packages/insights/database/settings/2026_05_10_190856_01_create_insights_settings.php`
 - `packages/insights/database/settings/2026_06_14_000001_rename_insights_form_tracking_setting.php`
 - `packages/insights/database/settings/2026_11_18_000001_make_insights_settings_authoritative.php`
+- `packages/insights/database/settings/2026_12_08_000001_add_insights_country_and_device_setting.php`
 
 ### Settings classes
 
@@ -67,6 +69,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `BuildsInsightsDashboardWindow`
 - `DashboardTopPagesTable`
 - `DashboardTrafficChart`
+- `PagesListTrafficChart`
 - `RecentJourneysFilamentWidget`
 - `TopActionsFilamentWidget`
 
@@ -82,6 +85,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 
 - `AnonymizeInsightsVisitAction`
 - `BuildAcquisitionSourcesQueryAction`
+- `BuildDeviceBreakdownQueryAction`
 - `BuildFunnelConversionReportAction`
 - `BuildInsightsDigestAction`
 - `BuildInsightsOverviewStatsAction`
@@ -91,6 +95,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `BuildPopularPagesQueryAction`
 - `BuildRecentJourneysQueryAction`
 - `BuildTopActionsQueryAction`
+- `BuildTopCountriesQueryAction`
 - `BuildTrackedEventsQueryAction`
 - `CanRecordForInsightsVisitAction`
 - `CanRecordInsightsForSiteAction`
@@ -119,12 +124,14 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `ResolveInsightsSampleRateAction`
 - `ResolveInsightsSiteAction`
 - `ResolveInsightsSiteTimezoneAction`
+- `RestoreInsightsConsentAction`
 - `UpdateInsightsConsentAction`
 - `ValidateInsightsBeaconRequestAction`
 
 ### Data objects
 
 - `InsightsBeaconData`
+- `InsightsBeaconOutcomeData`
 - `InsightsConsentData`
 - `InsightsConsentPolicyData`
 - `InsightsDigestData`
@@ -136,6 +143,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - `InsightsRequestContextData`
 - `InsightsRuntimeSettingsData`
 - `InsightsVisitData`
+- `InsightsVisitorLocationData`
 - `InsightsWindowData`
 - `InsightsWorkspaceData`
 
@@ -192,7 +200,7 @@ Insights is an **Available** Capell package in the **Capell Marketing & Growth**
 - Required tables: `insights_visits`, `insights_consents`, `insights_events`, `insights_daily_rollups`, `insights_daily_visitors`.
 - Models: `InsightsConsent`, `InsightsDailyRollup`, `InsightsEvent`, `InsightsVisit`.
 - Core record references in migrations: `sites via site_id`, `languages via language_id`.
-- Migration files: `2026_05_10_190855_01_create_insights_visits_table.php`, `2026_05_10_190855_02_create_insights_consents_table.php`, `2026_05_10_190855_03_create_insights_events_table.php`, `2026_05_10_190855_05_import_legacy_page_views.php`, `2026_06_06_000001_create_insights_daily_rollups_table.php`, `2026_07_22_000001_add_path_digest_to_insights_daily_rollups_table.php`, `2026_09_25_000001_invalidate_legacy_insights_html_cache.php`, `2026_11_12_000001_add_dedupe_key_to_insights_events_table.php`, `2026_11_12_000002_strip_query_strings_from_insights_visit_urls.php`, `2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table.php`, `2026_11_12_000004_create_insights_daily_visitors_table.php`.
+- Migration files: `2026_05_10_190855_01_create_insights_visits_table.php`, `2026_05_10_190855_02_create_insights_consents_table.php`, `2026_05_10_190855_03_create_insights_events_table.php`, `2026_05_10_190855_05_import_legacy_page_views.php`, `2026_06_06_000001_create_insights_daily_rollups_table.php`, `2026_07_22_000001_add_path_digest_to_insights_daily_rollups_table.php`, `2026_09_25_000001_invalidate_legacy_insights_html_cache.php`, `2026_11_12_000001_add_dedupe_key_to_insights_events_table.php`, `2026_11_12_000002_strip_query_strings_from_insights_visit_urls.php`, `2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table.php`, `2026_11_12_000004_create_insights_daily_visitors_table.php`, `2026_12_08_000001_add_country_and_device_to_insights_visits_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare null-on-delete relationships; retention is scheduled through `insights:purge` (monthly; registered by the package provider).
 

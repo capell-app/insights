@@ -244,7 +244,7 @@ it('does not create a first visit when server region requires consent', function
         'events' => [
             pageViewEvent(),
         ],
-    ])->assertNoContent();
+    ])->assertOk()->assertExactJson(['visit_id' => null, 'consent_required' => true]);
 
     expect(InsightsVisit::query()->count())->toBe(0)
         ->and(InsightsEvent::query()->count())->toBe(0);
@@ -383,9 +383,10 @@ it('does not require a csrf token for beacon posts', function (): void {
         'consent_status' => InsightsConsentStatus::Pending,
     ]);
 
+    // With no visit cookie the visit is not this browser's, so the answer asks for its consent decision.
     $this->post(route('capell-insights.events'), pageViewPayload($visit))
-        ->assertStatus(204)
-        ->assertNoContent();
+        ->assertOk()
+        ->assertExactJson(['visit_id' => null, 'consent_required' => true]);
 });
 
 it('queues event batches for established visits', function (): void {

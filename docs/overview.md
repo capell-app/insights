@@ -6,7 +6,7 @@ Your own site counts page views, clicks and the links that brought people in, an
 
 Visitors in the UK, the European Economic Area and Switzerland are asked first. A banner offers Accept all, Reject non-essential or Manage choices, and no page views or clicks are recorded for someone who says no. By default, the same goes for visitors whose country can't be worked out. Browsers that send a Do Not Track or Global Privacy Control signal are never counted. So your totals run lower than your real visitor numbers.
 
-The Insights page in the admin lets you pick a site, a language and a date range, and compare it with the period before. It shows popular and trending pages, where visitors came from and how many visitors took each action you name. Records older than a year are deleted for you, and you can change that.
+The Insights page in the admin lets you pick a site, a language and a date range, and compare it with the period before. It shows popular and trending pages, where visitors came from, which countries and devices they used and how many visitors took each action you name. Records older than a year are deleted for you, and you can change that.
 
 ## What it does
 
@@ -14,14 +14,14 @@ Insights is Capell's first-party web analytics package. It records page views, c
 
 ## Your screens
 
-- **Insights**: the Reports page for Core traffic counts, popular and trending pages, daily acquisition counts, journeys, actions and funnels.
+- **Insights**: the Reports page for Core traffic counts, popular and trending pages, daily acquisition counts, top countries, devices, journeys, actions and funnels.
 - **Dashboard**: can also show the Recent journeys and Top actions widgets. The **Marketing** workspace links to Insights under **Performance**.
 - **Insights settings**: control tracking, consent, retention, visitor hashing and exclusions. Saved changes take effect on the next page load.
 
 ## What you can do
 
-- Review traffic, content performance, visitor journeys, actions, and acquisition sources.
-- Configure page-view, click, and automatic click tracking. The form-tracking field is reserved for an integration; the bundled tracker does not currently read it.
+- Review traffic, content performance, visitor journeys, actions, acquisition sources, and the countries and devices visits came from.
+- Configure page-view, click, and automatic click tracking, and whether each visit's country and device type are recorded. The form-tracking field is reserved for an integration; the bundled tracker does not currently read it.
 - Choose whether every region needs consent, set the default consent region and policy version, and configure the retention period.
 - Exclude paths and CSS selectors from tracking. The public beacon route prefix is set in deployment configuration.
 
@@ -33,7 +33,7 @@ Each bundled widget is restricted to the configured admin or super-admin roles a
 
 ## Saved settings and deployment configuration
 
-The saved `InsightsSettings` control enablement, the page-view, click and automatic-click toggles, consent for all regions, the default consent region, the policy version, visitor hashing, ignored paths, ignored selectors and retention. The tracker, the event and consent endpoints, and the purge command read them on every request. Saving the settings clears cached public pages, so visitors get the new tracker configuration on their next page load.
+The saved `InsightsSettings` control enablement, the page-view, click and automatic-click toggles, country and device recording, consent for all regions, the default consent region, the policy version, visitor hashing, ignored paths, ignored selectors and retention. The tracker, the event and consent endpoints, and the purge command read them on every request. Saving the settings clears cached public pages, so visitors get the new tracker configuration on their next page load.
 
 The matching `capell-insights` configuration values seed these settings when the package is installed or upgraded. After that, the configuration is used only if the settings cannot be loaded, such as before the settings migrations have run. To change a control on a running site, save it in the admin; changing the configuration alone has no effect.
 
@@ -49,7 +49,7 @@ The bundled browser script does not listen for form submission events or capture
 
 ## Privacy and consent boundaries
 
-Visitor IP addresses and user agents are HMAC-hashed by default, with a site- and period-specific salt derived from the configured private salt or `APP_KEY`. Insights still stores full page, landing, and referrer URLs, titles, UTM values, action labels and locations, simple target selectors, and click coordinates in plaintext. Do not put personal or secret data in URLs, page titles, campaign values, or `data-capell-insights-*` labels.
+Visitor IP addresses and user agents are HMAC-hashed by default, with a site- and period-specific salt derived from the configured private salt or `APP_KEY`. Each visit also keeps its country (an ISO code from the edge parameter or GeoIP, never from the browser) and its device type (desktop, mobile or tablet, worked out from the user agent before it is hashed), unless **Record visitor country and device type** is off. Both are kept only where Insights may measure the visitor, and are cleared from the visitor's current visit when they withdraw consent. Insights still stores full page, landing, and referrer URLs, titles, UTM values, action labels and locations, simple target selectors, and click coordinates in plaintext. Do not put personal or secret data in URLs, page titles, campaign values, or `data-capell-insights-*` labels.
 
 Global Privacy Control and Do Not Track stop the bundled browser tracker and cause matching beacon requests to be discarded while `honor_privacy_signals` is enabled. UK, European, and unresolved regions require Insights consent by default; traffic resolved outside those regions is opt-out unless **Require consent for all regions** is enabled.
 

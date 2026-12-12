@@ -32,6 +32,7 @@ it('builds insights settings with consent retention and privacy controls', funct
             'track_page_views',
             'track_clicks',
             'automatic_click_tracking',
+            'record_country_and_device',
             'require_consent_for_all_regions',
             'default_consent_region',
             'policy_version',
@@ -40,10 +41,10 @@ it('builds insights settings with consent retention and privacy controls', funct
             'ignored_paths',
             'ignored_selectors',
         )
-        ->and($componentNames)->not->toContain('track_forms', 'hash_salt', 'route_prefix')
+        ->and($componentNames)->not->toContain('track_forms')->not->toContain('hash_salt')->not->toContain('route_prefix')
         ->and($defaultConsentRegion)->toBeInstanceOf(Select::class)
         ->and($defaultConsentRegion->getOptions())->not->toBeEmpty()
-        ->and(collect($components)->whereInstanceOf(Toggle::class))->toHaveCount(6)
+        ->and(collect($components)->whereInstanceOf(Toggle::class))->toHaveCount(7)
         ->and(collect($components)->whereInstanceOf(TextInput::class))->toHaveCount(2)
         ->and(collect($components)->whereInstanceOf(Textarea::class))->toHaveCount(2);
 });
@@ -78,10 +79,11 @@ it('adds translated helper text to insights settings', function (): void {
     $components = flattenAttachedInsightsSettingsComponents($components);
 
     $expectedHelpers = [
-        'default_consent_region' => 'Fallback consent region saved in Insights settings for use when automatic region detection is unavailable. Leave blank to use capell-insights.default_consent_region; if that config value is also unset, the fallback region is unknown.',
-        'policy_version' => 'Change this when your consent policy changes. Visitors who agreed to an earlier version are asked again before anything is recorded.',
+        'default_consent_region' => 'Fallback consent region when detection fails. Blank uses the capell-insights config value, otherwise it is unknown.',
+        'policy_version' => 'Change this when your consent policy changes. Earlier consenters are asked again before anything is recorded.',
         'retention_days' => __('capell-insights::settings.retention_days_helper'),
-        'hash_visitor_data' => 'Store visitor identifiers only as one-way hashes. When this is off, no visitor identifier is stored at all. The change affects only visits and consents recorded after you save.',
+        'record_country_and_device' => __('capell-insights::settings.record_country_and_device_helper'),
+        'hash_visitor_data' => 'Stores visitor identifiers only as one-way hashes. When off, none is stored. Applies to new data only.',
         'ignored_paths' => __('capell-insights::settings.ignored_paths_helper'),
         'ignored_selectors' => __('capell-insights::settings.ignored_selectors_helper'),
     ];
@@ -188,6 +190,7 @@ it('leads with enabled and recommended consent before collapsed advanced groups'
     Assert::assertInstanceOf(Section::class, $children[2]);
     expect($children[0]->getName())->toBe('enabled')
         ->and($children[1]->getName())->toBe('require_consent_for_all_regions')
+        ->and($children[2]->getKey(isAbsolute: false))->toBe('advanced')
         ->and($children[2]->isCollapsed())->toBeTrue();
     $groups = $children[2]->getDefaultChildComponents();
     Assert::assertIsArray($groups);

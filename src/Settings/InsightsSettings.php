@@ -28,6 +28,8 @@ final class InsightsSettings extends Settings implements SettingsContract
 
     public bool $hash_visitor_data = true;
 
+    public bool $record_country_and_device = true;
+
     /** @var list<string> */
     public array $ignored_paths = ['/admin*', '/livewire*', '/capell/insights*', '/_debugbar*', '/_clockwork*', '/storage*'];
 

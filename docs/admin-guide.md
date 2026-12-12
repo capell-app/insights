@@ -49,7 +49,10 @@ Expand a labelled section when you need detail:
   often each was clicked and by how many visits.
 - **Acquisition** shows Core’s daily referrer and campaign counts for the selected
   period, without linking sources to individual visits. Low-frequency historical
-  sources may be grouped under `(other)`.
+  sources may be grouped under `(other)`. **Top countries** and **Devices**
+  follow, counted from the visits Insights recorded in the period: the ten
+  countries most visits came from (visits with no known country are left out),
+  and how many visits came from a desktop, mobile or tablet, with each one's share.
 - **Funnel detail** accepts up to ten custom event names, one per line. Put the
   starting action first, then select **Update workspace**. Each rate compares
   distinct visitors at that action with visitors at the first action; it does
@@ -63,7 +66,7 @@ Marketing Studio dashboards. Use Core’s analytics dashboard for live counts.
 
 1. Go to **Settings** in the admin and find the **Insights** section.
 2. Turn on **Enable insights**.
-3. Expand **Advanced > Collection** and choose what to record using **Track page views**, **Track clicks** and **Automatic click tracking**.
+3. Expand **Advanced > Collection** and choose what to record using **Track page views**, **Track clicks**, **Automatic click tracking** and **Record visitor country and device type**. Country needs a location lookup on your server (a GeoIP service or an edge country header); without one, only the device type is recorded.
 4. Under **Advanced > Developer: hashing and exclusions**, use **Ignored paths** to leave certain pages out of measurement, and **Ignored selectors** to leave out specific page elements from click tracking.
 5. Save the settings. Changes apply from each visitor's next page load.
 

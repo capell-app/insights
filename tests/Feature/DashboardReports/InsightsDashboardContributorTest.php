@@ -206,7 +206,7 @@ it('checks Insights authority per site for native charts top pages and fixed tra
             ->and($figures->alerts($actor, $siteB->id))->toBe([])
             ->and(DashboardTrafficChart::hasRecordedVisits($actor, 'last_30_days', $siteB->id, null))->toBeFalse();
         livewire(DashboardTrafficChart::class, ['pageFilters' => ['site_id' => null, 'date_range' => 'last_30_days']])->assertSee('3 views.');
-        livewire(DashboardTrafficChart::class, ['pageFilters' => ['site_id' => $siteB->id, 'date_range' => 'last_30_days']])->assertSee('0 views.');
+        livewire(DashboardTrafficChart::class, ['pageFilters' => ['site_id' => $siteB->id, 'date_range' => 'last_30_days']])->assertSee(__('capell-admin::dashboard.traffic_no_visits'));
         livewire(DashboardTopPagesTable::class, ['pageFilters' => ['site_id' => null, 'date_range' => 'last_30_days']])->assertSee('Allowed Insights page')->assertDontSee('Private Insights page');
         livewire(DashboardTopPagesTable::class, ['pageFilters' => ['site_id' => $siteB->id, 'date_range' => 'last_30_days']])->assertDontSee('Private Insights page');
         expect($registrar->getPermissionsTeamId())->toBe($siteB->id);

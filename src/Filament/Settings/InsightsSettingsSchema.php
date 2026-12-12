@@ -36,6 +36,7 @@ final class InsightsSettingsSchema implements HasSchema
                         ->label(__('capell-insights::settings.require_consent_for_all_regions'))
                         ->helperText(__('capell-insights::settings.recommended_privacy')),
                     Section::make(__('capell-insights::settings.advanced'))
+                        ->key('advanced', isInheritable: false)
                         ->columnSpanFull()
                         ->collapsible()
                         ->collapsed()
@@ -47,6 +48,9 @@ final class InsightsSettingsSchema implements HasSchema
                                     ->label(__('capell-insights::settings.track_clicks')),
                                 Toggle::make('automatic_click_tracking')
                                     ->label(__('capell-insights::settings.automatic_click_tracking')),
+                                Toggle::make('record_country_and_device')
+                                    ->label(__('capell-insights::settings.record_country_and_device'))
+                                    ->helperText(__('capell-insights::settings.record_country_and_device_helper')),
                             ]),
                             Section::make(__('capell-insights::settings.consent_retention'))->columns(2)->schema([
                                 Select::make('default_consent_region')

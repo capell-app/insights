@@ -185,7 +185,7 @@
                         <div class="min-w-0 space-y-2">
                             <h3 class="font-semibold">{{ $table->title }}</h3>
                             @if ($table->rows === [])
-                                <p>{{ __('capell-insights::workspace.section_empty') }}</p>
+                                <p>{{ $table->emptyMessage ?? __('capell-insights::workspace.section_empty') }}</p>
                             @else
                                 <div class="overflow-x-auto">
                                     <table class="w-full text-left text-sm">

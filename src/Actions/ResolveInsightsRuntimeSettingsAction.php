@@ -36,6 +36,7 @@ final class ResolveInsightsRuntimeSettingsAction
                 hashVisitorData: $settings->hash_visitor_data,
                 ignoredPaths: $this->stringList($settings->ignored_paths),
                 ignoredSelectors: $this->stringList($settings->ignored_selectors),
+                recordCountryAndDevice: $settings->record_country_and_device,
             );
         }
 
@@ -49,6 +50,7 @@ final class ResolveInsightsRuntimeSettingsAction
             hashVisitorData: config('capell-insights.hash_visitor_data', true) === true,
             ignoredPaths: $this->stringList(config('capell-insights.ignored_paths', [])),
             ignoredSelectors: $this->stringList(config('capell-insights.ignored_selectors', [])),
+            recordCountryAndDevice: config('capell-insights.record_country_and_device', true) === true,
         );
     }
 

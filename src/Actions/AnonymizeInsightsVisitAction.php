@@ -47,6 +47,9 @@ final class AnonymizeInsightsVisitAction
                 'utm_source' => null,
                 'utm_medium' => null,
                 'utm_campaign' => null,
+                // The country, with the visit's site and time, could single out a visitor on a quiet
+                // site. The device class (desktop, mobile or tablet) cannot, so it stays for the totals.
+                'country_code' => null,
                 'ip_hash' => null,
                 'user_agent_hash' => null,
                 'visitor_hash' => null,

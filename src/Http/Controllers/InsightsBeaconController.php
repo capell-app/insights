@@ -25,14 +25,21 @@ class InsightsBeaconController
             return response()->noContent();
         }
 
-        $visitUuid = IngestInsightsBeaconAction::run(
+        $outcome = IngestInsightsBeaconAction::run(
             InsightsBeaconData::fromValidated($request->validate($this->rules($request))),
             $request,
         );
 
-        if ($visitUuid !== null) {
+        if ($outcome->consentRequired) {
             return response()->json([
-                'visit_id' => $visitUuid,
+                'visit_id' => null,
+                'consent_required' => true,
+            ]);
+        }
+
+        if ($outcome->visitUuid !== null) {
+            return response()->json([
+                'visit_id' => $outcome->visitUuid,
             ]);
         }
 

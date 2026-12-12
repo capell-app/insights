@@ -47,6 +47,8 @@ return [
     'funnel_helper' => 'Enter up to ten custom event names, one per line, with the starting action first. Rates compare each action with the first; they do not imply an ordered journey.',
     'conversion_rate' => 'Visitors / first action',
     'loading' => 'Updating this section…',
+    'country_device_off' => 'Country and device recording is switched off in Insights settings, so new visits add nothing here. Switch on "Record visitor country and device type" to collect them again.',
+    'countries_empty' => 'No visits with a known country in this period. Countries are recorded only when your server has a location lookup: a GeoIP service or an edge country header.',
     'section_empty' => 'No matching records in this section. Broaden the filters or check that the relevant events are being collected.',
     'export_digest_csv' => 'Download digest CSV',
     'export_needs_site' => 'Choose a site you can view before downloading the digest.',

@@ -7,8 +7,10 @@ namespace Capell\Insights\Actions;
 use Capell\Core\Enums\ConsentDecision;
 use Capell\Core\Models\Site;
 use Capell\Insights\Data\InsightsBeaconData;
+use Capell\Insights\Data\InsightsBeaconOutcomeData;
 use Capell\Insights\Data\InsightsEventData;
 use Capell\Insights\Data\InsightsRequestContextData;
+use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Jobs\ProcessInsightsBeaconJob;
 use Capell\Insights\Models\InsightsEvent;
 use Capell\Insights\Models\InsightsVisit;
@@ -18,19 +20,19 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static string|null run(InsightsBeaconData $data, Request $request)
+ * @method static InsightsBeaconOutcomeData run(InsightsBeaconData $data, Request $request)
  */
 final class IngestInsightsBeaconAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(InsightsBeaconData $data, Request $request): ?string
+    public function handle(InsightsBeaconData $data, Request $request): InsightsBeaconOutcomeData
     {
         $recordEvents = resolve(RecordInsightsEventsAction::class);
 
         if (! ResolveInsightsRuntimeSettingsAction::run()->enabled || $recordEvents->shouldIgnoreRequest($request) || ! $this->shouldSample($data, $request)) {
-            return null;
+            return new InsightsBeaconOutcomeData;
         }
 
         ResolveInsightsSiteAction::run($request);
@@ -38,29 +40,37 @@ final class IngestInsightsBeaconAction
         // A host that is no enabled site, or a site behind an access policy, records nothing,
         // even for a visit the browser already holds.
         if (! $request->attributes->get('site') instanceof Site) {
-            return null;
+            return new InsightsBeaconOutcomeData;
         }
 
         // A queued beacon is recorded from a rebuilt request that carries none of the visitor's
         // cookies, so a consent manager's refusal is asked for here, against the site the
         // request was placed on, while the request still has them.
         if (ResolveInsightsAnalyticsDecisionAction::run($request) === ConsentDecision::Denied) {
-            return null;
+            return new InsightsBeaconOutcomeData;
         }
 
         $data = $data->withVisitUuid($this->callerBoundVisitUuid($data->visitUuid, $request));
+        $consentRegion = $data->visitUuid === null ? ResolveConsentRegionAction::run() : null;
+
+        // With no visit of its own, a browser in a region that needs consent records nothing until
+        // a decision is on record. Say so, so a tracker that still holds a current decision (its
+        // visit was made on another address or browser, or the cookie was cleared) can re-send it.
+        if ($consentRegion instanceof InsightsConsentRegion && ! CanRecordForInsightsVisitAction::make()->canRecordForRegion($consentRegion)) {
+            return new InsightsBeaconOutcomeData(consentRequired: true);
+        }
 
         if ($this->canQueue($data, $request)) {
             dispatch(new ProcessInsightsBeaconJob($data->forQueue(), InsightsRequestContextData::fromRequest($request)))->afterCommit();
 
-            return null;
+            return new InsightsBeaconOutcomeData;
         }
 
         $recordedEvents = RecordInsightsEventsAction::run(
             visitUuid: $data->visitUuid,
             events: $data->events,
             request: $request,
-            consentRegion: $data->visitUuid === null ? ResolveConsentRegionAction::run() : null,
+            consentRegion: $consentRegion,
             clampOccurredAt: true,
             beaconId: $data->beaconId,
             referrerUrl: $data->referrerUrl,
@@ -72,10 +82,10 @@ final class IngestInsightsBeaconAction
             : null;
 
         if (! $visit instanceof InsightsVisit || $visit->uuid === $data->visitUuid) {
-            return null;
+            return new InsightsBeaconOutcomeData;
         }
 
-        return $visit->uuid;
+        return new InsightsBeaconOutcomeData(visitUuid: $visit->uuid);
     }
 
     /**

@@ -16,5 +16,6 @@ final class InsightsReportTableData extends Data
         public readonly string $title,
         public readonly array $headings,
         public readonly array $rows,
+        public readonly ?string $emptyMessage = null,
     ) {}
 }

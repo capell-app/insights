@@ -10,6 +10,7 @@ use Capell\Insights\Data\InsightsConsentData;
 use Capell\Insights\Data\InsightsEventMetadataData;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
+use Capell\Insights\Enums\InsightsDeviceType;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Models\InsightsConsent;
 use Capell\Insights\Models\InsightsEvent;
@@ -117,6 +118,8 @@ it('exports every field the erasure clears, apart from the keyed hashes, the raw
         'utm_source' => 'newsletter',
         'utm_medium' => 'email',
         'utm_campaign' => 'spring',
+        'country_code' => 'GB',
+        'device_type' => InsightsDeviceType::Mobile,
         'ip_hash' => 'ip',
         'user_agent_hash' => 'ua',
         'visitor_hash' => str_repeat('b', 64),

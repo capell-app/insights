@@ -214,7 +214,7 @@ it('declares the shipped admin page, widgets, models, routes, and overview stats
     $eventsRoute = Route::getRoutes()->getByName('capell-insights.events');
 
     expect($eventsRoute)->not->toBeNull()
-        ->and($eventsRoute?->gatherMiddleware())->not->toContain('web', StartSession::class);
+        ->and($eventsRoute?->gatherMiddleware())->not->toContain('web')->not->toContain(StartSession::class);
 });
 
 it('declares scheduled jobs, commands, settings, and health surfaces', function (): void {

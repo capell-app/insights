@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Actions;
 
+use Capell\Core\Enums\ConsentDecision;
 use Capell\Insights\Data\InsightsConsentData;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
 use Capell\Insights\Models\InsightsConsent;
 use Capell\Insights\Models\InsightsVisit;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,7 @@ final class UpdateInsightsConsentAction
         InsightsConsentData $data,
         InsightsConsentStatus $status,
         InsightsConsentRegion $region,
+        ?CarbonImmutable $restoredDecidedAt = null,
     ): InsightsConsent {
         if ($status === InsightsConsentStatus::Granular && ! $request->boolean('terms_accepted')) {
             throw ValidationException::withMessages([
@@ -32,8 +35,12 @@ final class UpdateInsightsConsentAction
             ]);
         }
 
-        $visit = $this->resolveVisit($request, $region);
+        // Country and device class are kept only for a decision that lets Insights measure.
+        $recordVisitorProfile = $data->insights && ResolveInsightsAnalyticsDecisionAction::run($request) !== ConsentDecision::Denied;
+        $visit = $this->resolveVisit($request, $region, $recordVisitorProfile);
         $acceptedTerms = $request->boolean('terms_accepted');
+        // A re-sent decision keeps the date it was made, so sending it again never extends it.
+        $decidedAt = $restoredDecidedAt ?? now()->toImmutable();
 
         $consent = InsightsConsent::query()->create([
             'visit_id' => $visit->getKey(),
@@ -41,8 +48,8 @@ final class UpdateInsightsConsentAction
             'status' => $status,
             'categories' => $data,
             'policy_version' => ResolveInsightsRuntimeSettingsAction::run()->policyVersion,
-            'terms_accepted_at' => $acceptedTerms ? now()->toImmutable() : null,
-            'decided_at' => now()->toImmutable(),
+            'terms_accepted_at' => $acceptedTerms ? $decidedAt : null,
+            'decided_at' => $decidedAt,
             'ip_hash' => $this->hashVisitorValue($request->ip(), $visit->site_id),
             'user_agent_hash' => $this->hashVisitorValue($request->userAgent(), $visit->site_id),
         ]);
@@ -52,6 +59,14 @@ final class UpdateInsightsConsentAction
             'consent_status' => $status,
             'last_seen_at' => now()->toImmutable(),
         ]);
+
+        // A visit made under an earlier refusal gains them when this browser agrees, and a visit
+        // recorded under consent loses them when the browser withdraws it.
+        if ($recordVisitorProfile && ! $visit->wasRecentlyCreated && $visit->country_code === null && $visit->device_type === null) {
+            $visit->forceFill(CreateInsightsVisitAction::make()->visitorProfile($request));
+        } elseif (! $recordVisitorProfile) {
+            $visit->forceFill(['country_code' => null, 'device_type' => null]);
+        }
 
         // The decision is always kept as proof of consent, but a request the events endpoint
         // ignores (an ignored address, a bot or headless browser, a prefetch) never records an
@@ -67,8 +82,9 @@ final class UpdateInsightsConsentAction
         $consent->load('visit');
 
         // A decision Privacy Centre made is already recorded there; mirroring it back
-        // would overwrite its other categories with this form's defaults.
-        if ($request->input('source') !== 'privacy-center') {
+        // would overwrite its other categories with this form's defaults. A re-sent decision
+        // was mirrored when it was first made.
+        if ($request->input('source') !== 'privacy-center' && ! $restoredDecidedAt instanceof CarbonImmutable) {
             MirrorInsightsConsentToPrivacyCenterAction::run($consent);
         }
 
@@ -77,7 +93,7 @@ final class UpdateInsightsConsentAction
         return $consent;
     }
 
-    private function resolveVisit(Request $request, InsightsConsentRegion $region): InsightsVisit
+    private function resolveVisit(Request $request, InsightsConsentRegion $region, bool $recordVisitorProfile): InsightsVisit
     {
         $visitUuid = $request->cookie(RecordInsightsEventsAction::VISIT_COOKIE);
 
@@ -93,7 +109,7 @@ final class UpdateInsightsConsentAction
             }
         }
 
-        return CreateInsightsVisitAction::run($request, $region);
+        return CreateInsightsVisitAction::run($request, $region, recordVisitorProfile: $recordVisitorProfile);
     }
 
     private function hashVisitorValue(?string $value, ?int $siteId): ?string

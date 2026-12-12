@@ -202,7 +202,8 @@ final class RecordInsightsEventsAction
             return null;
         }
 
-        $visit = CreateInsightsVisitAction::run($request, $consentRegion, $landingUrl, $referrerUrl);
+        // The region was just checked as one that records without a decision.
+        $visit = CreateInsightsVisitAction::run($request, $consentRegion, $landingUrl, $referrerUrl, recordVisitorProfile: true);
 
         Cookie::queue(self::VISIT_COOKIE, $visit->uuid, 60 * 24 * 365);
 
@@ -227,7 +228,8 @@ final class RecordInsightsEventsAction
 
     private function startNextSessionVisit(InsightsVisit $previousVisit, Request $request, ?string $landingUrl, ?string $referrerUrl): InsightsVisit
     {
-        $visit = CreateInsightsVisitAction::run($request, $previousVisit->consent_region, $landingUrl, $referrerUrl);
+        $createVisit = CreateInsightsVisitAction::make();
+        $visit = $createVisit->handle($request, $previousVisit->consent_region, $landingUrl, $referrerUrl, recordVisitorProfile: false);
         $consent = CanRecordForInsightsVisitAction::make()->latestConsent($previousVisit);
 
         if ($consent instanceof InsightsConsent) {
@@ -237,7 +239,14 @@ final class RecordInsightsEventsAction
 
         $visit->forceFill([
             'consent_status' => $consent->status ?? $previousVisit->consent_status,
-        ])->save();
+        ]);
+
+        // The country and device class are kept only once the carried-over decision allows measuring.
+        if (CanRecordForInsightsVisitAction::run($visit, $request)) {
+            $visit->forceFill($createVisit->visitorProfile($request));
+        }
+
+        $visit->save();
 
         Cookie::queue(self::VISIT_COOKIE, $visit->uuid, 60 * 24 * 365);
 

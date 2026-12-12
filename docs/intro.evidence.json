@@ -73,9 +73,11 @@
         ]
     },
     {
-        "claim": "It shows popular and trending pages, where visitors came from and how many visitors took each action you name.",
+        "claim": "It shows popular and trending pages, where visitors came from, which countries and devices they used and how many visitors took each action you name.",
         "evidence": [
             "src/Actions/BuildInsightsWorkspaceAction.php",
+            "src/Actions/BuildTopCountriesQueryAction.php",
+            "src/Actions/BuildDeviceBreakdownQueryAction.php",
             "src/Actions/BuildFunnelConversionReportAction.php",
             "resources/lang/en/workspace.php"
         ]

@@ -15,6 +15,19 @@ Insights records first-party activity through public policy, consent and event e
 
 The route prefix comes from `capell-insights.route_prefix`. The policy GET uses `throttle:60,1` without session or cookie middleware. The consent POST uses `web` and `throttle:60,1`; the event POST uses encrypted/queued cookies and the configurable ingest throttle (30 per minute by default). Both POST endpoints skip CSRF verification.
 
+## Country And Device
+
+When **Record visitor country and device type** is on (the default), each new visit keeps two coarse attributes for the **Top countries** and **Devices** reports and the `BuildTopCountriesQueryAction` and `BuildDeviceBreakdownQueryAction` queries:
+
+- `country_code`: the upper-case ISO 3166-1 alpha-2 code from the same server-side lookup that sets the consent region: the trusted edge parameter, then the GeoIP provider. The provider is asked at most once a request, so the consent check and the new visit share one lookup. Nothing the browser sends is read. The code is empty when no provider is configured, the address is private, the provider returns its default location, or the code is not a recognised ISO country. The edge country is trusted only when nginx sets it behind the peer rules in [Trusted Edge Geography](#trusted-edge-geography).
+- `device_type`: `desktop`, `mobile` or `tablet`, worked out from the raw user agent before it is hashed. An iPad, a Kindle, an Android device whose user agent leaves out "Mobile" and anything announcing a tablet counts as a tablet; iPhones, Android phones and other mobile browsers count as mobile; everything else counts as desktop. It is empty when the browser sends no user agent.
+
+Both are kept only where Insights may measure the visitor: a visit started by the events endpoint (which already requires consent where it is needed), a consent decision that allows Insights and is not refused by a privacy signal, or a new session whose carried-over decision allows Insights. A visit made under a refusal keeps neither, and gains both if the same browser later agrees; when a browser that agreed refuses or withdraws consent, both are cleared from the visitor's current visit (the one the visit cookie names), while earlier visits keep them. With the setting off, both stay empty; it affects only visits recorded after saving.
+
+The privacy export lists both. Anonymising a visit clears the country, which with the site and time could single out a visitor on a quiet site, and keeps the device type for the totals. Purging removes them with the visit.
+
+Reports count visits weighted for sampling, as the other Insights totals do, and leave out visits with no known country or device type, so the figures can add up to less than the visit total.
+
 ## Trusted Edge Geography
 
 Insights reads `CAPELL_EDGE_COUNTRY` through `$request->server()`. Configure a different FastCGI parameter name with `capell-insights.edge_country_server_parameter`; `HTTP_*` names are rejected because they represent client headers. The application never reads `CF-IPCountry`, forwarded addresses or a PHP Cloudflare range list. Nginx authenticates the original peer before supplying the parameter, even when real-IP processing has replaced `REMOTE_ADDR` with the visitor address.
@@ -75,7 +88,7 @@ The package upgrade migration invalidates frontend output caches before the frag
 
 ## Config Keys
 
-Enablement, the tracking toggles, consent for all regions, the policy version, hashing, ignored paths and ignored selectors are saved settings. Their config keys below seed those settings on install or upgrade and apply only when the settings cannot be loaded.
+Enablement, the tracking toggles, country and device recording, consent for all regions, the policy version, hashing, ignored paths and ignored selectors are saved settings. Their config keys below seed those settings on install or upgrade and apply only when the settings cannot be loaded.
 
 | Key                                               | Use                                                                                                                                                                     |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,6 +103,7 @@ Enablement, the tracking toggles, consent for all regions, the policy version, h
 | `capell-insights.policy_version`                  | Stored with consent records so policy updates can be audited.                                                                                                           |
 | `insights.retention_days` setting                 | Default cleanup window for `insights:purge`; falls back to `capell-insights.retention_days` only when package settings are unavailable.                                 |
 | `capell-insights.hash_visitor_data`               | Hashes visitor identifiers before storage.                                                                                                                              |
+| `capell-insights.record_country_and_device`       | Records each visit's country and device type; see Country And Device.                                                                                                   |
 | `capell-insights.hash_salt`                       | Optional private salt override for visitor hashing. When empty, Insights derives a stable salt from `APP_KEY`.                                                          |
 | `capell-insights.ignored_paths`                   | Paths that should never be tracked.                                                                                                                                     |
 | `capell-insights.ignored_selectors`               | Click targets the frontend tracker should skip.                                                                                                                         |

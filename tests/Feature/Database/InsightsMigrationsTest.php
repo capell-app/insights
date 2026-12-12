@@ -147,6 +147,46 @@ it('preserves digest schema when rolling back the corrective migration', functio
         ))->toBeTrue();
 });
 
+it('finishes the country and device migration after a run that stopped before its index', function (): void {
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2026_12_08_000001_add_country_and_device_to_insights_visits_table.php';
+    // MySQL does not roll back schema changes, so a failed run can leave the columns without the
+    // index. Before it, MySQL and MariaDB still had an index for the site_id foreign key.
+    Schema::table('insights_visits', function (Blueprint $table): void {
+        $table->index('site_id', 'insights_visits_site_id_index');
+    });
+    Schema::table('insights_visits', function (Blueprint $table): void {
+        $table->dropIndex('insights_visits_site_started_index');
+    });
+
+    $migration->up();
+
+    expect(Schema::hasColumn('insights_visits', 'country_code'))->toBeTrue()
+        ->and(Schema::hasColumn('insights_visits', 'device_type'))->toBeTrue()
+        ->and(Schema::hasIndex('insights_visits', 'insights_visits_site_started_index'))->toBeTrue()
+        ->and(Schema::hasIndex('insights_visits', ['site_id', 'started_at']))->toBeTrue();
+
+    $migration->down();
+
+    expect(Schema::hasColumn('insights_visits', 'country_code'))->toBeFalse()
+        ->and(Schema::hasColumn('insights_visits', 'device_type'))->toBeFalse()
+        ->and(Schema::hasIndex('insights_visits', 'insights_visits_site_started_index'))->toBeFalse();
+});
+
+it('rolls the country and device migration back with the site foreign key still indexed', function (): void {
+    $migration = require dirname(__DIR__, 3) . '/database/migrations/2026_12_08_000001_add_country_and_device_to_insights_visits_table.php';
+
+    // MySQL and MariaDB dropped the foreign key's own index when the migration added its index.
+    $migration->down();
+
+    expect(Schema::hasColumn('insights_visits', 'country_code'))->toBeFalse()
+        ->and(Schema::hasIndex('insights_visits', 'insights_visits_site_started_index'))->toBeFalse()
+        ->and(Schema::hasIndex('insights_visits', ['site_id']))->toBeTrue();
+
+    $migration->up();
+
+    expect(Schema::hasIndex('insights_visits', 'insights_visits_site_started_index'))->toBeTrue();
+});
+
 it('registers the canonical migration filenames', function (): void {
     $package = new Package;
 
@@ -166,6 +206,7 @@ it('registers the canonical migration filenames', function (): void {
         '2026_11_12_000002_strip_query_strings_from_insights_visit_urls',
         '2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table',
         '2026_11_12_000004_create_insights_daily_visitors_table',
+        '2026_12_08_000001_add_country_and_device_to_insights_visits_table',
     ]);
 
     foreach ($package->migrationFileNames as $migrationFileName) {

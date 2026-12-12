@@ -23,6 +23,9 @@ export function browser({
     referrer = '',
     randomUUID = null,
     capellPrivacy = null,
+    // Answers an events post: an object is sent as JSON, null as 204 No Content.
+    eventsResponse = () => ({ visit_id: 'visit' }),
+    consentVisitId = 'visit',
 } = {}) {
     const requests = []
     const timers = new Map()
@@ -148,9 +151,17 @@ export function browser({
         headers: { get: () => 'application/json' },
         json: async () => data,
     })
+    const noContent = () => ({
+        ok: true,
+        status: 204,
+        headers: { get: () => null },
+        json: async () => {
+            throw new Error('No content')
+        },
+    })
     const consentResponse = (payload) =>
         response({
-            visit_id: 'visit',
+            visit_id: consentVisitId,
             enabled_categories:
                 consentCategories !== undefined
                     ? consentCategories
@@ -212,7 +223,8 @@ export function browser({
 
             return Promise.resolve(consentResponse(payload))
         }
-        return Promise.resolve(response({ visit_id: 'visit' }))
+        const answer = eventsResponse(JSON.parse(options.body))
+        return Promise.resolve(answer === null ? noContent() : response(answer))
     }
     const context = vm.createContext({
         window,

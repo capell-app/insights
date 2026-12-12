@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Insights\Support\Consent;
 
 use Capell\Core\Support\Http\PublicAddressPolicy;
+use Capell\Insights\Data\InsightsVisitorLocationData;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Settings\InsightsSettings;
 use Illuminate\Http\Request;
@@ -20,47 +21,78 @@ final class ConsentRegionResolver
         'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'IS', 'LI', 'NO', 'CH',
     ];
 
+    /** A provider lookup is kept on the request, so the consent check and the visit share it. */
+    private const string PROVIDER_LOOKUP_ATTRIBUTE = 'capell-insights.provider-location';
+
     public function resolve(): InsightsConsentRegion
     {
-        $edgeRegion = $this->resolveEdgeRegion(request());
+        return $this->lookup(request())->region;
+    }
 
-        if ($edgeRegion instanceof InsightsConsentRegion) {
-            return $edgeRegion;
+    /**
+     * The visitor's consent region and, when the server knows it, their country: from the
+     * authenticated edge parameter first, then a GeoIP provider, which is asked at most once a
+     * request. The configured fallback region names no country.
+     */
+    public function lookup(Request $request): InsightsVisitorLocationData
+    {
+        $edgeCountryCode = $this->resolveEdgeCountryCode($request);
+
+        if ($edgeCountryCode !== null) {
+            return new InsightsVisitorLocationData($this->regionForCountryCode($edgeCountryCode), $edgeCountryCode);
         }
 
         $geoipService = config('geoip.service');
 
         if (function_exists('geoip') && app()->bound('geoip') && is_string($geoipService) && $geoipService !== '') {
-            try {
-                $geoip = resolve('geoip');
-                $ip = request()->ip();
-
-                if (! $geoip instanceof GeoIP || $ip === null || ! resolve(PublicAddressPolicy::class)->isPublicAddress($ip)) {
-                    return InsightsConsentRegion::Unknown;
-                }
-
-                return $this->resolveProviderRegion($geoip, $ip);
-            } catch (Throwable) {
-                // A failed lookup must not enable tracking through a permissive default.
-                return InsightsConsentRegion::Unknown;
-            }
+            return $this->rememberedProviderLookup($request);
         }
 
-        return $this->resolveConfiguredRegion() ?? InsightsConsentRegion::Unknown;
+        return new InsightsVisitorLocationData($this->resolveConfiguredRegion() ?? InsightsConsentRegion::Unknown);
     }
 
     public function resolveFromLocation(mixed $location): InsightsConsentRegion
     {
-        $countryCode = $this->countryCodeFromLocation($location);
+        $countryCode = $this->locatedCountryCode($location);
 
-        if ($countryCode === null || data_get($location, 'default', false)) {
-            return InsightsConsentRegion::Unknown;
-        }
-
-        return $this->regionForCountryCode($countryCode);
+        return $countryCode === null ? InsightsConsentRegion::Unknown : $this->regionForCountryCode($countryCode);
     }
 
-    private function resolveProviderRegion(GeoIP $geoip, string $ip): InsightsConsentRegion
+    private function rememberedProviderLookup(Request $request): InsightsVisitorLocationData
+    {
+        $remembered = $request->attributes->get(self::PROVIDER_LOOKUP_ATTRIBUTE);
+
+        if ($remembered instanceof InsightsVisitorLocationData) {
+            return $remembered;
+        }
+
+        $countryCode = $this->providerCountryCode($request->ip());
+        $location = $countryCode === null
+            // A failed lookup must not enable tracking through a permissive default.
+            ? new InsightsVisitorLocationData(InsightsConsentRegion::Unknown)
+            : new InsightsVisitorLocationData($this->regionForCountryCode($countryCode), $countryCode);
+
+        $request->attributes->set(self::PROVIDER_LOOKUP_ATTRIBUTE, $location);
+
+        return $location;
+    }
+
+    private function providerCountryCode(?string $ip): ?string
+    {
+        try {
+            $geoip = resolve('geoip');
+
+            if (! $geoip instanceof GeoIP || $ip === null || ! resolve(PublicAddressPolicy::class)->isPublicAddress($ip)) {
+                return null;
+            }
+
+            return $this->lookupProviderCountryCode($geoip, $ip);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function lookupProviderCountryCode(GeoIP $geoip, string $ip): ?string
     {
         // This lookup is always for the requesting visitor, so both cache modes apply.
         $cache = in_array($geoip->config('cache', 'none'), ['all', 'some'], true)
@@ -68,24 +100,35 @@ final class ConsentRegionResolver
             : null;
         // The ordinary GeoIP cache can contain defaults whose flags were overwritten.
         $key = 'capell-insights:consent-country:v1:' . $ip;
-        $cachedRegion = $this->resolveFromLocation($cache?->get($key));
+        $cachedCountryCode = $this->locatedCountryCode($cache?->get($key));
 
-        if ($cachedRegion !== InsightsConsentRegion::Unknown) {
-            return $cachedRegion;
+        if ($cachedCountryCode !== null) {
+            return $cachedCountryCode;
         }
 
         // getLocation() hides failures behind fallback hydration and rewrites default flags.
-        $location = $geoip->getService()->locate($ip);
-        $region = $this->resolveFromLocation($location);
+        $countryCode = $this->locatedCountryCode($geoip->getService()->locate($ip));
 
-        if ($region !== InsightsConsentRegion::Unknown) {
+        if ($countryCode !== null) {
             $cache?->set($key, new Location([
-                'iso_code' => $this->countryCodeFromLocation($location),
+                'iso_code' => $countryCode,
                 'default' => false,
             ]));
         }
 
-        return $region;
+        return $countryCode;
+    }
+
+    /** The recognised country of a real provider result; a provider's default location names none. */
+    private function locatedCountryCode(mixed $location): ?string
+    {
+        $countryCode = $this->countryCodeFromLocation($location);
+
+        if ($countryCode === null || data_get($location, 'default', false)) {
+            return null;
+        }
+
+        return $countryCode;
     }
 
     private function regionForCountryCode(string $countryCode): InsightsConsentRegion
@@ -97,7 +140,7 @@ final class ConsentRegionResolver
         return InsightsConsentRegion::OutsideUkOrEurope;
     }
 
-    private function resolveEdgeRegion(Request $request): ?InsightsConsentRegion
+    private function resolveEdgeCountryCode(Request $request): ?string
     {
         $parameter = config('capell-insights.edge_country_server_parameter', 'CAPELL_EDGE_COUNTRY');
 
@@ -112,13 +155,7 @@ final class ConsentRegionResolver
             return null;
         }
 
-        $countryCode = $this->normalizeCountryCode($request->server($parameter));
-
-        if ($countryCode === null) {
-            return null;
-        }
-
-        return $this->regionForCountryCode($countryCode);
+        return $this->normalizeCountryCode($request->server($parameter));
     }
 
     private function resolveConfiguredRegion(): ?InsightsConsentRegion

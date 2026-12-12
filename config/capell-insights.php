@@ -28,6 +28,9 @@ return [
     'dashboard_cache_ttl_seconds' => 60,
     'session_timeout_minutes' => 30,
     'hash_visitor_data' => true,
+    // Store each visit's country (from the edge parameter or GeoIP) and device class. The saved
+    // Insights setting wins once it exists.
+    'record_country_and_device' => true,
     'hash_salt' => null,
     // Visitor hashes use a per-site salt that changes every local day, so a visitor can be counted
     // once per day but never followed across days. Day boundaries follow the site's timezone.

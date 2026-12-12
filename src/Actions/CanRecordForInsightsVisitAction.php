@@ -65,6 +65,29 @@ final class CanRecordForInsightsVisitAction
     }
 
     /**
+     * Whether a decision made at this time is past the configured consent lifetime. A decision
+     * with no date is treated as expired.
+     */
+    public function decisionHasExpired(?CarbonImmutable $decidedAt): bool
+    {
+        $expiresDays = config('capell-insights.consent_expires_days', 180);
+
+        if ($expiresDays === null || $expiresDays === false) {
+            return false;
+        }
+
+        if (! is_numeric($expiresDays) || (int) $expiresDays < 1) {
+            return false;
+        }
+
+        if (! $decidedAt instanceof CarbonImmutable) {
+            return true;
+        }
+
+        return $decidedAt->addDays((int) $expiresDays)->isPast();
+    }
+
+    /**
      * A visit with no site, from before Insights recorded sites, is asked about the site the request
      * was placed on, so a beacon for one stops once that site is switched off or put behind a
      * policy, as one for a visit with a site does. Only data written with no request, or with a
@@ -116,20 +139,6 @@ final class CanRecordForInsightsVisitAction
 
     private function consentHasExpired(InsightsConsent $consent): bool
     {
-        $expiresDays = config('capell-insights.consent_expires_days', 180);
-
-        if ($expiresDays === null || $expiresDays === false) {
-            return false;
-        }
-
-        if (! is_numeric($expiresDays) || (int) $expiresDays < 1) {
-            return false;
-        }
-
-        if (! $consent->decided_at instanceof CarbonImmutable) {
-            return true;
-        }
-
-        return $consent->decided_at->addDays((int) $expiresDays)->isPast();
+        return $this->decisionHasExpired($consent->decided_at);
     }
 }

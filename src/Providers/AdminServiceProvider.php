@@ -7,6 +7,7 @@ namespace Capell\Insights\Providers;
 use Capell\Admin\Contracts\Dashboard\DashboardAlertContributor;
 use Capell\Admin\Contracts\Dashboard\DashboardKpiContributor;
 use Capell\Admin\Contracts\DashboardSettingsContributor;
+use Capell\Admin\Contracts\Extenders\PageResourceWidgetExtender;
 use Capell\Admin\Data\MarketingStudioActionData;
 use Capell\Admin\Enums\DashboardEnum;
 use Capell\Admin\Enums\DashboardRegionEnum;
@@ -19,6 +20,7 @@ use Capell\Insights\Filament\Widgets\DashboardTopPagesTable;
 use Capell\Insights\Filament\Widgets\DashboardTrafficChart;
 use Capell\Insights\Filament\Widgets\RecentJourneysFilamentWidget;
 use Capell\Insights\Filament\Widgets\TopActionsFilamentWidget;
+use Capell\Insights\Support\Admin\PagesListTrafficWidgetExtender;
 use Capell\Insights\Support\Dashboard\InsightsDashboardAlertContributor;
 use Capell\Insights\Support\Dashboard\InsightsDashboardKpiContributor;
 use Capell\Insights\Support\RichEditor\TrackedEventRichContentPlugin;
@@ -71,6 +73,7 @@ class AdminServiceProvider extends ServiceProvider
         $this->app->tag([InsightsDashboardSettingsContributor::class], DashboardSettingsContributor::TAG);
         $this->app->tag([InsightsDashboardAlertContributor::class], DashboardAlertContributor::TAG);
         $this->app->tag([InsightsDashboardKpiContributor::class], DashboardKpiContributor::TAG);
+        $this->app->tag([PagesListTrafficWidgetExtender::class], PageResourceWidgetExtender::TAG);
 
         return $this;
     }

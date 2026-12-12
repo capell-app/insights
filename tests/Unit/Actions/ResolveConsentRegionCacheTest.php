@@ -22,10 +22,12 @@ beforeEach(function (): void {
 it('caches validated country successes by visitor IP using the GeoIP cache', function (string $mode, bool $tagged): void {
     $service = insightsCachedGeoIp($mode, tags: $tagged ? ['torann-geoip-location'] : []);
 
+    expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope);
+    insightsNextCacheRequest();
     expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
-        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
         ->and($service->lookups)->toBe(1);
     $service->unavailable = true;
+    insightsNextCacheRequest();
     expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeFalse()
         ->and($service->lookups)->toBe(1);
 
@@ -42,8 +44,9 @@ it('never caches failed invalid or default provider results', function (string $
     $service = insightsCachedGeoIp('all', $result);
     $service->unavailable = $unavailable;
 
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue();
+    insightsNextCacheRequest();
     expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
         ->and($service->lookups)->toBe(2);
 })->with([
     'exception' => ['success', true],
@@ -56,9 +59,18 @@ it('never caches failed invalid or default provider results', function (string $
 it('calls the provider on every lookup with caching disabled', function (): void {
     $service = insightsCachedGeoIp('none');
 
+    expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope);
+    insightsNextCacheRequest();
     expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
-        ->and(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
         ->and($service->lookups)->toBe(2);
+});
+
+it('asks the provider once for every lookup in one request, without caching', function (): void {
+    $service = insightsCachedGeoIp('none');
+
+    expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
+        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeFalse()
+        ->and($service->lookups)->toBe(1);
 });
 
 it('expires cached successes after the configured GeoIP lifetime', function (int $expires): void {
@@ -67,12 +79,15 @@ it('expires cached successes after the configured GeoIP lifetime', function (int
 
     expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope);
     $this->travel($expires - 1)->seconds();
+    insightsNextCacheRequest();
     expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope)
         ->and($service->lookups)->toBe(1);
     $service->unavailable = true;
     $this->travel(1)->seconds();
+    insightsNextCacheRequest();
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue();
+    insightsNextCacheRequest();
     expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
         ->and($service->lookups)->toBe(3);
 })->with([5, 60]);
 
@@ -80,8 +95,9 @@ it('does not trust the library cache which may contain hydrated defaults', funct
     $service = insightsCachedGeoIp('all', 'default');
     resolve('geoip')->getLocation('8.8.8.8');
 
+    expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue();
+    insightsNextCacheRequest();
     expect(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
-        ->and(ResolveInsightsConsentPolicyAction::run()->consentRequired)->toBeTrue()
         ->and($service->lookups)->toBe(3);
 });
 
@@ -101,4 +117,13 @@ function insightsCachedGeoIp(string $mode, string $result = 'success', int $expi
     Assert::assertInstanceOf(ReturningGeoIpService::class, $service);
 
     return $service;
+}
+
+/**
+ * Starts the next request from the same visitor. A GeoIP provider is asked at most once a request,
+ * so a test of what happens across requests needs a new one for each.
+ */
+function insightsNextCacheRequest(string $ip = '8.8.8.8'): void
+{
+    app()->instance('request', Request::create('/capell/insights/consent-policy', server: ['REMOTE_ADDR' => $ip]));
 }

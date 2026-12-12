@@ -43,6 +43,8 @@ final class BuildInsightsVisitPrivacyExportAction
                 'utm_source' => $subject->utm_source,
                 'utm_medium' => $subject->utm_medium,
                 'utm_campaign' => $subject->utm_campaign,
+                'country_code' => $subject->country_code,
+                'device_type' => $subject->device_type?->value,
                 'consent_region' => $subject->consent_region->value,
                 'consent_status' => $subject->consent_status->value,
                 'started_at' => $subject->started_at?->toIso8601String(),

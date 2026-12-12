@@ -73,6 +73,8 @@ final class ImportLegacyPageViewsAction
                 'utm_source' => null,
                 'utm_medium' => null,
                 'utm_campaign' => null,
+                'country_code' => null,
+                'device_type' => null,
                 'ip_hash' => null,
                 'user_agent_hash' => null,
                 'legacy_session_id' => $pageView->session_id,

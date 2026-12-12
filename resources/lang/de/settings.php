@@ -31,6 +31,8 @@ return [
     'ignored_paths_helper' => 'Ein Pfadmuster pro Zeile, zum Beispiel /account*. Passende Seiten laden keinen Tracker und erfassen weder Besuche noch Ereignisse.',
     'ignored_selectors' => 'Ignorierte Selektoren',
     'ignored_selectors_helper' => 'Ein CSS-Selektor pro Zeile. Klicks auf passende Elemente oder innerhalb davon werden nicht erfasst.',
+    'record_country_and_device' => 'Land und Gerätetyp der Besucher erfassen',
+    'record_country_and_device_helper' => 'Speichert zu jedem Besuch das Land und ob er von einem Desktop, Mobilgerät oder Tablet kam, für die Länder- und Geräteberichte. Das Land stammt aus der Standortabfrage Ihres Servers (ein GeoIP-Dienst oder ein Länder-Header des Edge-Servers), nie aus dem Browser, und bleibt ohne sie leer. Sie werden nur gespeichert, wo Insights den Besucher erfassen darf, und beim Widerruf der Einwilligung aus dem aktuellen Besuch des Besuchers gelöscht. Die Änderung gilt nur für Besuche, die nach dem Speichern erfasst werden.',
     'policy_version' => 'Richtlinienversion',
     'policy_version_helper' => 'Ändern Sie diesen Wert, wenn sich Ihre Einwilligungsrichtlinie ändert. Besucher, die einer früheren Version zugestimmt haben, werden erneut gefragt, bevor etwas erfasst wird.',
     'require_consent_for_all_regions' => 'Einwilligung für alle Regionen verlangen',

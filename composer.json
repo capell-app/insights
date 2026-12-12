@@ -9,7 +9,7 @@
         "cms"
     ],
     "homepage": "https://github.com/capell-app/insights",
-    "license": "proprietary",
+    "license": "MIT",
     "authors": [
         {
             "name": "Capell Team",
@@ -19,8 +19,8 @@
     ],
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.87",
-        "capell-app/core": "^1.0.87",
+        "capell-app/admin": "^1.0.92",
+        "capell-app/core": "^1.0.92",
         "capell-app/frontend": "^1.0.83",
         "lorisleiva/laravel-actions": "^2.8",
         "spatie/laravel-data": "^4.5",

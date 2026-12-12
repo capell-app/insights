@@ -8,6 +8,7 @@ use Capell\Core\Support\TableName;
 use Capell\Insights\Database\Factories\InsightsVisitFactory;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
+use Capell\Insights\Enums\InsightsDeviceType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,8 @@ use Override;
  * @property string|null $utm_source
  * @property string|null $utm_medium
  * @property string|null $utm_campaign
+ * @property string|null $country_code
+ * @property InsightsDeviceType|null $device_type
  * @property InsightsConsentRegion $consent_region
  * @property InsightsConsentStatus $consent_status
  * @property CarbonImmutable|null $started_at
@@ -76,6 +79,7 @@ class InsightsVisit extends Model
         return [
             'consent_region' => InsightsConsentRegion::class,
             'consent_status' => InsightsConsentStatus::class,
+            'device_type' => InsightsDeviceType::class,
             'started_at' => 'immutable_datetime',
             'last_seen_at' => 'immutable_datetime',
         ];

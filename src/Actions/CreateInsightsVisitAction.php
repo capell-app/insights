@@ -8,7 +8,10 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
+use Capell\Insights\Enums\InsightsDeviceType;
 use Capell\Insights\Models\InsightsVisit;
+use Capell\Insights\Support\Consent\ConsentRegionResolver;
+use Capell\Insights\Support\InsightsDeviceClassifier;
 use Capell\Insights\Support\InsightsUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -16,18 +19,22 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * @method static InsightsVisit run(Request $request, InsightsConsentRegion $region, ?string $landingUrl = null, ?string $referrerUrl = null)
+ * @method static InsightsVisit run(Request $request, InsightsConsentRegion $region, ?string $landingUrl = null, ?string $referrerUrl = null, bool $recordVisitorProfile = false)
  */
 final class CreateInsightsVisitAction
 {
     use AsFake;
     use AsObject;
 
+    private const array EMPTY_VISITOR_PROFILE = ['country_code' => null, 'device_type' => null];
+
     /**
      * The landing URL is the page the visitor opened (the beacon's own Referer when not given);
-     * the referrer is the page that sent them, as reported by the browser.
+     * the referrer is the page that sent them, as reported by the browser. The country and device
+     * class are kept only when the caller says this visitor may be measured, so a caller that does
+     * not say records neither.
      */
-    public function handle(Request $request, InsightsConsentRegion $region, ?string $landingUrl = null, ?string $referrerUrl = null): InsightsVisit
+    public function handle(Request $request, InsightsConsentRegion $region, ?string $landingUrl = null, ?string $referrerUrl = null, bool $recordVisitorProfile = false): InsightsVisit
     {
         $siteId = $this->modelKey($request->attributes->get('site'), Site::class);
         $landing = $landingUrl ?? $request->headers->get('referer') ?? $request->fullUrl();
@@ -50,7 +57,28 @@ final class CreateInsightsVisitAction
             'sample_weight' => ResolveInsightsSampleRateAction::weight(),
             'started_at' => now()->toImmutable(),
             'last_seen_at' => now()->toImmutable(),
+            ...($recordVisitorProfile ? $this->visitorProfile($request) : self::EMPTY_VISITOR_PROFILE),
         ]);
+    }
+
+    /**
+     * The visitor's country and device class, when the Insights setting keeps them. The country
+     * comes only from the server's own lookup (the edge parameter or GeoIP), shared with the
+     * consent check for this request; the device class comes from the raw user agent, which is
+     * then kept only as a hash.
+     *
+     * @return array{country_code: string|null, device_type: InsightsDeviceType|null}
+     */
+    public function visitorProfile(Request $request): array
+    {
+        if (! ResolveInsightsRuntimeSettingsAction::run()->recordCountryAndDevice) {
+            return self::EMPTY_VISITOR_PROFILE;
+        }
+
+        return [
+            'country_code' => resolve(ConsentRegionResolver::class)->lookup($request)->countryCode,
+            'device_type' => InsightsDeviceClassifier::classify($request->userAgent()),
+        ];
     }
 
     /**

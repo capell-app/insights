@@ -239,7 +239,8 @@ it('keeps the workspace query count bounded as visits grow', function (): void {
     $report = BuildInsightsWorkspaceAction::run($window, true, ['signup']);
     $grownCount = count(DB::getQueryLog());
     DB::disableQueryLog();
-    expect($grownCount)->toBe($initialCount)->toBeLessThanOrEqual(25)
+    // The country and device tables add one aggregate query each.
+    expect($grownCount)->toBe($initialCount)->toBeLessThanOrEqual(27)
         ->and($report->sections['journeys'][0]->rows)->toHaveCount(5)
         ->and($report->sections['content'][0]->rows)->toHaveCount(5);
 });

@@ -25,5 +25,6 @@ final class InsightsRuntimeSettingsData extends Data
         public bool $hashVisitorData,
         public array $ignoredPaths,
         public array $ignoredSelectors,
+        public bool $recordCountryAndDevice = true,
     ) {}
 }
