@@ -116,9 +116,9 @@ final class BuildPopularPagesQueryAction
             ->map(fn (InsightsDailyRollup $rollup): array => [
                 'path' => $rollup->path,
                 'url' => (string) $rollup->url,
-                'page_views' => $rollup->page_views,
-                'unique_visits' => $rollup->unique_visits,
-                'clicks' => $rollup->clicks,
+                'page_views' => (int) $rollup->page_views,
+                'unique_visits' => (int) $rollup->unique_visits,
+                'clicks' => (int) $rollup->clicks,
             ])
             ->values();
     }

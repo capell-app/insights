@@ -43,7 +43,7 @@ it('shows top countries by name and the device breakdown beside the acquisition 
             'Top countries', 'Country', 'Visits', 'United Kingdom', '2', 'Germany', '1',
             'Devices', 'Device', 'Visits', 'Share of visits', 'Mobile', '2', '67%', 'Desktop', '1', '33%', 'Tablet', '0', '0%',
         ])
-        ->assertDontSee('Country and device recording is switched off');
+        ->assertDontSee('Country and device recording is off');
 });
 
 it('explains an empty country report, and says when recording is switched off', function (bool $recording, string $message): void {
@@ -56,5 +56,5 @@ it('explains an empty country report, and says when recording is switched off', 
         ->assertSeeInOrder(['Top countries', $message, 'Devices']);
 })->with([
     'recording' => [true, 'No visits with a known country in this period.'],
-    'switched off' => [false, 'Country and device recording is switched off in Insights settings'],
+    'switched off' => [false, 'Country and device recording is off in Insights settings'],
 ]);

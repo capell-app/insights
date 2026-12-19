@@ -41,14 +41,14 @@ final class PagesListTrafficChart extends ChartWidget
     protected ?string $pollingInterval = null;
 
     /** @var list<int>|null */
-    protected ?array $siteIdsMemo = null;
+    private ?array $siteIdsMemo = null;
 
     #[Override]
     public static function canView(): bool
     {
         $actor = auth()->user();
 
-        return $actor !== null && Schema::hasTable('insights_daily_rollups') && self::authorisedSiteIds($actor) !== [];
+        return $actor !== null && Schema::hasTable((new InsightsDailyRollup)->getTable()) && self::authorisedSiteIds($actor) !== [];
     }
 
     #[Override]
@@ -75,7 +75,7 @@ final class PagesListTrafficChart extends ChartWidget
 
         for ($offset = 0; $offset < self::DAYS; $offset++) {
             $day = $start->addDays($offset);
-            $labels[] = $day->format('j M');
+            $labels[] = $day->translatedFormat('j M');
             $views[] = $byDay[$day->toDateString()] ?? 0;
         }
 
@@ -96,7 +96,7 @@ final class PagesListTrafficChart extends ChartWidget
         $evaluator = resolve(DashboardSiteEvaluator::class);
 
         return array_values(array_filter(
-            $evaluator->siteIds($actor, null),
+            $evaluator->siteIds($actor),
             static fn (int $siteId): bool => $evaluator->allows($actor, $siteId, static fn (): bool => $actor instanceof Authorizable && $actor->can('View:InsightsPage')),
         ));
     }
@@ -115,9 +115,7 @@ final class PagesListTrafficChart extends ChartWidget
     {
         $actor = auth()->user();
 
-        if ($this->siteIdsMemo === null) {
-            $this->siteIdsMemo = $actor === null ? [] : self::authorisedSiteIds($actor);
-        }
+        $this->siteIdsMemo ??= $actor === null ? [] : self::authorisedSiteIds($actor);
 
         $selected = $this->selectedSiteId();
 
@@ -129,7 +127,7 @@ final class PagesListTrafficChart extends ChartWidget
     {
         $siteIds = $this->siteIds();
 
-        if ($siteIds === [] || ! Schema::hasTable('insights_daily_rollups')) {
+        if ($siteIds === [] || ! Schema::hasTable((new InsightsDailyRollup)->getTable())) {
             return [];
         }
 

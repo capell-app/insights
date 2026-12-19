@@ -16,6 +16,7 @@ use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Settings\InsightsSettingsMigrationProvider;
 use Capell\PrivacyCenter\Providers\PrivacyCenterServiceProvider;
 use Capell\Tests\AbstractTestCase;
+use Capell\Tests\Support\ManifestProviders;
 use Illuminate\Foundation\Application;
 use Livewire\LivewireServiceProvider;
 use MichalOravec\PaginateRoute\PaginateRouteServiceProvider;
@@ -96,7 +97,7 @@ class InsightsTestCase extends AbstractTestCase
             FrontendServiceProvider::class,
             PaginateRouteServiceProvider::class,
             LivewireServiceProvider::class,
-            PrivacyCenterServiceProvider::class,
+            ...ManifestProviders::for('privacy-center'),
             InsightsServiceProvider::class,
         ];
     }
