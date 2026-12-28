@@ -129,7 +129,7 @@ final class InsightsSettingsSchema implements HasSchema
             return [];
         }
 
-        $items = preg_split('/\R/', $state);
+        $items = preg_split('/\r\n|\n|\r/', $state);
 
         return self::filterList(is_array($items) ? $items : []);
     }

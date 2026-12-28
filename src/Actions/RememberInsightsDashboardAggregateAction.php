@@ -59,12 +59,14 @@ final class RememberInsightsDashboardAggregateAction
     }
 
     /**
-     * @template TValue
+     * Takes arrays only: Laravel's default cache setting cannot read an object back, collections included.
+     *
+     * @template TValue of array<array-key, mixed>
      *
      * @param  Closure(): TValue  $callback
      * @return TValue
      */
-    public function handle(string $key, Closure $callback): mixed
+    public function handle(string $key, Closure $callback): array
     {
         $ttlSeconds = $this->ttlSeconds();
 

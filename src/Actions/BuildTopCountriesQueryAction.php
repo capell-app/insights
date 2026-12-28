@@ -28,15 +28,15 @@ final class BuildTopCountriesQueryAction
      */
     public function handle(InsightsWindowData $window, ?int $limit = 5): Collection
     {
-        /** @var Collection<int, array{country_code: string, visits: int}> $countries */
+        /** @var array<int, array{country_code: string, visits: int}> $countries */
         $countries = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('top-countries', $window, [
+            RememberInsightsDashboardAggregateAction::windowKey('top-countries-v2', $window, [
                 'limit' => $limit,
             ]),
-            fn (): Collection => $this->buildCountries($window, $limit),
+            fn (): array => $this->buildCountries($window, $limit)->all(),
         );
 
-        return $countries;
+        return collect($countries);
     }
 
     /**

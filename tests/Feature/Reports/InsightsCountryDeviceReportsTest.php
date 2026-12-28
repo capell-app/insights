@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
+use Capell\Insights\Actions\BuildAcquisitionSourcesQueryAction;
 use Capell\Insights\Actions\BuildDeviceBreakdownQueryAction;
+use Capell\Insights\Actions\BuildRecentJourneysQueryAction;
+use Capell\Insights\Actions\BuildTopActionsQueryAction;
 use Capell\Insights\Actions\BuildTopCountriesQueryAction;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Enums\InsightsDeviceType;
+use Capell\Insights\Enums\InsightsEventType;
+use Capell\Insights\Models\InsightsEvent;
 use Capell\Insights\Models\InsightsVisit;
+use Capell\Tests\Support\LaravelDefaultCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 beforeEach(function (): void {
     CarbonImmutable::setTestNow('2026-09-08 12:00:00');
@@ -92,3 +99,31 @@ it('breaks visits down by every device class for the chosen site', function (): 
             ['device_type' => 'mobile', 'visits' => 0],
         ]);
 });
+
+it('shows a report again from a cache that keeps no objects', function (Closure $report): void {
+    LaravelDefaultCache::use();
+    config()->set('capell-insights.dashboard_cache_ttl_seconds', 60);
+    $siteId = (int) Site::factory()->create()->getKey();
+    countryDeviceReportVisits(1, [
+        'site_id' => $siteId, 'country_code' => 'GB', 'device_type' => InsightsDeviceType::Desktop, 'utm_source' => 'newsletter',
+        'last_seen_at' => CarbonImmutable::parse('2026-09-07 10:05:00'),
+    ]);
+    InsightsEvent::factory()->create([
+        'visit_id' => InsightsVisit::query()->sole()->getKey(),
+        'site_id' => $siteId,
+        'type' => InsightsEventType::Custom,
+        'event_name' => 'signup_started',
+        'occurred_at' => CarbonImmutable::parse('2026-09-07 10:01:00'),
+    ]);
+
+    $first = $report(countryDeviceReportWindow($siteId));
+
+    expect($first)->toBeInstanceOf(Collection::class)->not->toBeEmpty()
+        ->and($report(countryDeviceReportWindow($siteId)))->toEqual($first);
+})->with([
+    'countries' => [fn (InsightsWindowData $window): Collection => BuildTopCountriesQueryAction::run($window)],
+    'devices' => [fn (InsightsWindowData $window): Collection => BuildDeviceBreakdownQueryAction::run($window)],
+    'sources' => [fn (InsightsWindowData $window): Collection => BuildAcquisitionSourcesQueryAction::run($window)],
+    'actions' => [fn (InsightsWindowData $window): Collection => BuildTopActionsQueryAction::run($window)],
+    'journeys' => [fn (InsightsWindowData $window): Collection => BuildRecentJourneysQueryAction::run(window: $window)],
+]);

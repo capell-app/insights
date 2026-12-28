@@ -9,8 +9,14 @@ use Capell\Insights\Enums\InsightsConsentStatus;
 use Capell\Insights\Health\InsightsHealthCheck;
 use Capell\Insights\Models\InsightsConsent;
 use Capell\Insights\Models\InsightsVisit;
+use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Symfony\Component\HttpFoundation\Cookie;
 use Torann\GeoIP\GeoIP;
 
 beforeEach(function (): void {
@@ -443,4 +449,31 @@ it('counts a consenting visitor who is not ignored as a measured visit', functio
     $this->postJson(route('capell-insights.consent'), ['status' => InsightsConsentStatus::AcceptedAll->value])->assertOk();
 
     expect((float) InsightsVisit::query()->sole()->sample_weight)->toBeGreaterThan(0.0);
+});
+
+// The tracker re-sends a decision the browser holds on a page the visitor only reads, so the answer
+// sets the visit cookie and nothing else: no session, and no one signed in from "remember me".
+it('sets the visit cookie and starts no session', function (): void {
+    Event::fake([Login::class]);
+    $user = User::factory()->createOne();
+    $user->forceFill(['remember_token' => 'consent-remember-token'])->save();
+    $guard = Auth::guard('web');
+    throw_unless($guard instanceof SessionGuard, RuntimeException::class, 'The web guard keeps no session.');
+
+    $response = $this
+        ->withCredentials()
+        ->withCookie($guard->getRecallerName(), implode('|', [$user->getKey(), 'consent-remember-token', $user->getAuthPassword()]))
+        ->postJson(route('capell-insights.consent'), [
+            'status' => InsightsConsentStatus::AcceptedAll->value,
+            'restore' => true,
+            'decision_age_ms' => 60_000,
+            'policy_version' => config('capell-insights.policy_version'),
+        ])
+        ->assertOk();
+
+    $cookieNames = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies());
+
+    expect($cookieNames)->toBe(['capell_insights_visit'])
+        ->and(InsightsConsent::query()->count())->toBe(1);
+    Event::assertNotDispatched(Login::class);
 });

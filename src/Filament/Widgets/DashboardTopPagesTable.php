@@ -6,7 +6,9 @@ namespace Capell\Insights\Filament\Widgets;
 
 use Capell\Admin\Filament\Widgets\Dashboard\DashboardTopPagesTable as CoreTopPagesTable;
 use Capell\Admin\Support\Dashboard\DashboardSiteEvaluator;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
+use Capell\Core\Actions\ResolvePublicPageableMorphTypesAction;
 use Capell\Core\Enums\PublishVisibilityStateEnum;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
@@ -15,7 +17,6 @@ use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Insights\Actions\BuildPopularPagesQueryAction;
 use Capell\Insights\Data\InsightsWindowData;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 use Override;
@@ -62,7 +63,7 @@ final class DashboardTopPagesTable extends CoreTopPagesTable
         $records = [];
         $evaluator = resolve(DashboardSiteEvaluator::class);
         foreach ($evaluator->siteIds($actor, $this->getDashboardSiteId()) as $siteId) {
-            if (! $evaluator->allows($actor, $siteId, fn (): bool => $actor instanceof Authorizable && $actor->can('View:InsightsPage'))) {
+            if (! $evaluator->allows($actor, $siteId, fn (): bool => CapellAbility::allowsFor($actor, 'View:InsightsPage'))) {
                 continue;
             }
 
@@ -72,7 +73,9 @@ final class DashboardTopPagesTable extends CoreTopPagesTable
                 foreach (BuildPopularPagesQueryAction::run($window) as $row) {
                     $url = SiteAccess::forActor($actor)->query(PageUrl::class)->where('site_id', $siteId)
                         ->when($languageId !== null, fn ($query) => $query->where('language_id', $languageId))
-                        ->where('url', $row['path'])->where('status', true)->with('pageable')->first();
+                        ->where('url', $row['path'])->where('status', true)
+                        // An uninstalled extension leaves its addresses behind, and its type has no class to load.
+                        ->whereIn('pageable_type', ResolvePublicPageableMorphTypesAction::run())->with('pageable')->first();
                     $page = $url?->pageable;
                     if (! $url instanceof PageUrl || ! $page instanceof Page || ! Gate::forUser($actor)->allows('view', $page)) {
                         continue;

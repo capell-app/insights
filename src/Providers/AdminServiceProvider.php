@@ -26,6 +26,7 @@ use Capell\Insights\Support\Dashboard\InsightsDashboardKpiContributor;
 use Capell\Insights\Support\RichEditor\TrackedEventRichContentPlugin;
 use Filament\Forms\Components\RichEditor;
 use Filament\Support\Assets\Js;
+use Filament\Support\Components\ComponentManager;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -63,7 +64,8 @@ class AdminServiceProvider extends ServiceProvider
                 ->loadedOnRequest(),
         ], package: InsightsServiceProvider::$name);
 
-        RichEditor::configureUsing(static function (RichEditor $editor): void {
+        // By class name: calling it on the component would load the whole component in every command.
+        ComponentManager::resolve()->configureUsing(RichEditor::class, static function (RichEditor $editor): void {
             $editor->plugins([new TrackedEventRichContentPlugin]);
         });
     }

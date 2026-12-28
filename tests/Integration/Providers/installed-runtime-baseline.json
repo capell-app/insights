@@ -5,9 +5,9 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "ad36399b797882a3ccd556bd28327a254254df1c",
+                "commit": "6df9263187efeb92011ecbce40685be891f2829c",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "d9948d3bf22094aed06e7433d7574431518e3c2b82854ee377362c40014bdca6",
+                    "Providers/AdminServiceProvider.php": "ea64fdd2303612735a1a0363f6726e6685c19ffdbd7c501081fb845e2f30bdd0",
                     "Providers/InsightsServiceProvider.php": "3c45ed305a32beb9ee6b292b88f56c4ccfa3d6b0625ccc1b72e9d08aeee9a767",
                     "Providers/MigrationMetadataServiceProvider.php": "d09f01bcfa10033394dd773fddcc95c49f5cbd03b93ea3dc651536d4837ab226"
                 },
@@ -539,11 +539,6 @@
                             }
                         }
                     },
-                    "Capell\\Admin\\Support\\CapellAdminManager": {
-                        "suppressedExtensionPageNavigation": {
-                            "Capell\\Insights\\Filament\\Pages\\InsightsPage": true
-                        }
-                    },
                     "Capell\\Admin\\Support\\Dashboard\\DashboardFilamentWidgetRegistry": {
                         "items": {
                             "main:Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable": "Capell\\Insights\\Filament\\Widgets\\DashboardTopPagesTable",
@@ -889,7 +884,12 @@
                         "capell-insights.consent",
                         "capell/insights/consent",
                         ["POST"],
-                        ["web", "throttle:60,1"],
+                        [
+                            "Illuminate\\Cookie\\Middleware\\EncryptCookies",
+                            "Illuminate\\Cookie\\Middleware\\AddQueuedCookiesToResponse",
+                            "Capell\\Insights\\Http\\Middleware\\IgnoreRememberMeCookies",
+                            "throttle:60,1"
+                        ],
                         "Capell\\Insights\\Http\\Controllers\\InsightsConsentController",
                         {
                             "as": "capell-insights.consent",

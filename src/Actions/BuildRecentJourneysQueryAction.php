@@ -24,12 +24,12 @@ final class BuildRecentJourneysQueryAction
     public function handle(?int $limit = 5, ?InsightsWindowData $window = null): Collection
     {
         /** @var Collection<int, array{id: int, visit: string, steps: int<0, max>, landing_url: string, last_path: string}> $recentJourneys */
-        $recentJourneys = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('recent-journeys', $window, [
+        $recentJourneys = collect(RememberInsightsDashboardAggregateAction::run(
+            RememberInsightsDashboardAggregateAction::windowKey('recent-journeys-v2', $window, [
                 'limit' => $limit,
             ]),
-            fn (): Collection => $this->buildRecentJourneys($limit, $window),
-        );
+            fn (): array => $this->buildRecentJourneys($limit, $window)->all(),
+        ));
 
         return $recentJourneys;
     }

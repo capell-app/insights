@@ -25,15 +25,15 @@ final class BuildAcquisitionSourcesQueryAction
      */
     public function handle(InsightsWindowData $window, ?int $limit = 5): Collection
     {
-        /** @var Collection<int, array{source: string, medium: string, campaign: string, referrer: string, visits: int}> $sources */
+        /** @var array<int, array{source: string, medium: string, campaign: string, referrer: string, visits: int}> $sources */
         $sources = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('acquisition-sources', $window, [
+            RememberInsightsDashboardAggregateAction::windowKey('acquisition-sources-v2', $window, [
                 'limit' => $limit,
             ]),
-            fn (): Collection => $this->buildSources($window, $limit),
+            fn (): array => $this->buildSources($window, $limit)->all(),
         );
 
-        return $sources;
+        return collect($sources);
     }
 
     /**

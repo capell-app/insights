@@ -26,15 +26,15 @@ final class BuildTopActionsQueryAction
      */
     public function handle(InsightsWindowData $window, ?int $limit = 5): Collection
     {
-        /** @var Collection<int, array{action: string, event_name: string|null, label: string|null, location: string|null, events: int}> $topActions */
+        /** @var array<int, array{action: string, event_name: string|null, label: string|null, location: string|null, events: int}> $topActions */
         $topActions = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('top-actions', $window, [
+            RememberInsightsDashboardAggregateAction::windowKey('top-actions-v2', $window, [
                 'limit' => $limit,
             ]),
-            fn (): Collection => $this->buildTopActions($window, $limit),
+            fn (): array => $this->buildTopActions($window, $limit)->all(),
         );
 
-        return $topActions;
+        return collect($topActions);
     }
 
     /**

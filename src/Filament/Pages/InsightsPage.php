@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Capell\Insights\Filament\Pages;
 
 use BackedEnum;
-use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Capell\Admin\Enums\NavigationGroupEnum;
+use Capell\Admin\Filament\Concerns\HasCapellPageShield;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class InsightsPage extends Page
 {
-    use HasPageShield;
+    use HasCapellPageShield;
 
     public ?int $siteId = null;
 
@@ -66,7 +67,7 @@ final class InsightsPage extends Page
     #[Override]
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('View:InsightsPage') ?? false;
+        return CapellAbility::allows('View:InsightsPage');
     }
 
     #[Override]

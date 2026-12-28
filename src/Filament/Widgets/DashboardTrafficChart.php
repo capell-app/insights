@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Capell\Insights\Filament\Widgets;
 
 use Capell\Admin\Filament\Widgets\Dashboard\DashboardTrafficChart as CoreTrafficChart;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Core\Models\Language;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Models\InsightsDailyRollup;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Override;
@@ -25,7 +25,7 @@ final class DashboardTrafficChart extends CoreTrafficChart
     #[Override]
     protected static function allowed(Authenticatable $actor, ?int $siteId = null): bool
     {
-        return $actor instanceof Authorizable && $actor->can('View:InsightsPage');
+        return CapellAbility::allowsFor($actor, 'View:InsightsPage');
     }
 
     /** @return array<string, int> */

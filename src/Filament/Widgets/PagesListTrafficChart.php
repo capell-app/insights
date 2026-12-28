@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace Capell\Insights\Filament\Widgets;
 
-use Capell\Admin\Filament\Resources\Pages\Pages\ListPages;
 use Capell\Admin\Support\Dashboard\DashboardSiteEvaluator;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Models\InsightsDailyRollup;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
-use Filament\Widgets\Concerns\InteractsWithPageTable;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Reactive;
 use Override;
 
 /**
@@ -24,8 +23,6 @@ use Override;
  */
 final class PagesListTrafficChart extends ChartWidget
 {
-    use InteractsWithPageTable;
-
     private const int DAYS = 30;
 
     private const int CACHE_SECONDS = 60;
@@ -33,6 +30,18 @@ final class PagesListTrafficChart extends ChartWidget
     /** Passed by the Pages list to every header widget. */
     #[Locked]
     public ?string $resource = null;
+
+    /**
+     * Only the two parts of the list's state the chart reads. The list may leave either out, so
+     * both may be null: a widget that refuses null stops the whole list from working.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Reactive]
+    public ?array $tableFilters = null;
+
+    #[Reactive]
+    public ?string $activeTab = null;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -85,11 +94,6 @@ final class PagesListTrafficChart extends ChartWidget
         ];
     }
 
-    protected function getTablePage(): string
-    {
-        return ListPages::class;
-    }
-
     /** @return list<int> */
     private static function authorisedSiteIds(Authenticatable $actor): array
     {
@@ -97,7 +101,7 @@ final class PagesListTrafficChart extends ChartWidget
 
         return array_values(array_filter(
             $evaluator->siteIds($actor),
-            static fn (int $siteId): bool => $evaluator->allows($actor, $siteId, static fn (): bool => $actor instanceof Authorizable && $actor->can('View:InsightsPage')),
+            static fn (int $siteId): bool => $evaluator->allows($actor, $siteId, static fn (): bool => CapellAbility::allowsFor($actor, 'View:InsightsPage')),
         ));
     }
 

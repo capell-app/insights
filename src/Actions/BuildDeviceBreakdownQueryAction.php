@@ -29,13 +29,13 @@ final class BuildDeviceBreakdownQueryAction
      */
     public function handle(InsightsWindowData $window): Collection
     {
-        /** @var Collection<int, array{device_type: string, visits: int}> $devices */
+        /** @var array<int, array{device_type: string, visits: int}> $devices */
         $devices = RememberInsightsDashboardAggregateAction::run(
-            RememberInsightsDashboardAggregateAction::windowKey('device-breakdown', $window),
-            fn (): Collection => $this->buildDevices($window),
+            RememberInsightsDashboardAggregateAction::windowKey('device-breakdown-v2', $window),
+            fn (): array => $this->buildDevices($window)->all(),
         );
 
-        return $devices;
+        return collect($devices);
     }
 
     /**

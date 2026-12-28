@@ -104,7 +104,7 @@ it('keeps the traffic card green when visits hold up, and says so when none are 
 
     livewire(DashboardAlertsFilamentWidget::class)
         ->tap(insightsDashboardCard('status', 'traffic', 'state', 'unavailable'))
-        ->assertSee('No visits counted in the last 60 days');
+        ->assertSee('No visits counted in the last 60 days. Visits are added up every night, so the first ones show the next day.');
 
     insightsDashboardRollup(40, 100, $site->id);
     insightsDashboardRollup(5, 110, $site->id);
@@ -220,6 +220,25 @@ it('checks Insights authority per site for native charts top pages and fixed tra
         $registrar->forgetCachedPermissions();
         config(['permission.teams' => false]);
     }
+});
+
+it('lists the top pages when an uninstalled extension left its address behind', function (): void {
+    [$site, $actor] = actingAsInsightsViewer();
+    $actor->givePermissionTo(Permission::findOrCreate('ViewAny:Page', 'web'), Permission::findOrCreate('View:Page', 'web'));
+    SiteDomain::factory()->site($site)->language($site->language)->createOne(['default' => true]);
+
+    foreach ([1 => 'Left behind', 2 => 'Still here'] as $day => $name) {
+        insightsDashboardRollup($day, 9, $site->id);
+        $page = Page::withoutEvents(fn () => Page::factory()->site($site)->createOne(['name' => $name]));
+        PageUrl::factory()->page($page)->language($site->language)->site($site)->state(['url' => '/page-' . $day])->createOne();
+    }
+
+    PageUrl::query()->where('url', '/page-1')->update(['pageable_type' => 'record_of_an_uninstalled_extension']);
+
+    livewire(DashboardTopPagesTable::class, ['pageFilters' => ['site_id' => $site->id, 'date_range' => 'last_30_days']])
+        ->assertOk()
+        ->assertSee('Still here')
+        ->assertDontSee('Left behind');
 });
 
 it('keeps every traffic figure within the supplied actors accessible sites', function (): void {

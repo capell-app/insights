@@ -9,13 +9,13 @@ use Capell\Admin\Data\Dashboard\DashboardAlertSignalData;
 use Capell\Admin\Data\Dashboard\DashboardKpiData;
 use Capell\Admin\Enums\DashboardAlertStateEnum;
 use Capell\Admin\Support\Dashboard\DashboardSiteEvaluator;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Insights\Actions\BuildInsightsOverviewStatsAction;
 use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Filament\Pages\InsightsPage;
 use Capell\Insights\Models\InsightsDailyRollup;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -109,7 +109,7 @@ final class InsightsDashboardFigures
 
     private function allowed(Authenticatable $actor): bool
     {
-        return $actor instanceof Authorizable && $actor->can('View:InsightsPage');
+        return CapellAbility::allowsFor($actor, 'View:InsightsPage');
     }
 
     /** @return list<int> */

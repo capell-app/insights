@@ -199,3 +199,7 @@ it('leads with enabled and recommended consent before collapsed advanced groups'
         expect($groups[$index]->getHeading())->toBe($heading);
     }
 });
+
+it('keeps every letter whole when it splits a list into lines', function (): void {
+    expect(InsightsSettingsSchema::textareaToList("/Åsa Öberg\n/Привет, хорошо\r\n/🎉"))->toBe(['/Åsa Öberg', '/Привет, хорошо', '/🎉']);
+});

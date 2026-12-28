@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Capell\Insights\Http\Controllers\InsightsBeaconController;
 use Capell\Insights\Http\Controllers\InsightsConsentController;
 use Capell\Insights\Http\Controllers\InsightsConsentPolicyController;
+use Capell\Insights\Http\Middleware\IgnoreRememberMeCookies;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -31,8 +32,15 @@ Route::prefix($routePrefix)
             ->withoutMiddleware([PreventRequestForgery::class, ValidateCsrfToken::class])
             ->name('capell-insights.events');
 
+        // The tracker also calls this by itself, to re-send a decision the browser still holds, so it
+        // runs outside the "web" group: the answer sets the visit cookie and starts no session.
         Route::post('consent', InsightsConsentController::class)
-            ->middleware(['web', 'throttle:60,1'])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                IgnoreRememberMeCookies::class,
+                'throttle:60,1',
+            ])
             ->withoutMiddleware([PreventRequestForgery::class, ValidateCsrfToken::class])
             ->name('capell-insights.consent');
     });

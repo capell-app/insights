@@ -15,6 +15,7 @@ use Capell\Frontend\Support\Render\RenderHookRegistry;
 use Capell\Insights\Actions\ResolveInsightsRuntimeSettingsAction;
 use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Support\RenderHooks\RegisterInsightsTrackerHook;
+use Capell\PrivacyCenter\Actions\ResolveCurrentCookiePolicyVersionAction;
 use Capell\Tests\Fixtures\Models\User;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Cache\DatabaseStore;
@@ -201,6 +202,8 @@ it('keeps geography out of preparation and guarded public rendering', function (
     $settings->require_consent_for_all_regions = $forceConsent;
     $settings->ignored_paths = ['/admin*'];
     $settings->save();
+    // Privacy Center's middleware looks the cookie policy up once for the request, before a page is prepared.
+    ResolveCurrentCookiePolicyVersionAction::run(request());
     $queries = [];
     DB::listen(static function (QueryExecuted $query) use (&$queries): void {
         $queries[] = $query->sql;
