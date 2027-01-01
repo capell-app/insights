@@ -116,6 +116,23 @@ it('strips query strings from stored visit urls and recovers their campaign tags
         ->and($visit->utm_source)->toBe('newsletter');
 });
 
+it('records a returning visitor whose earlier visit was cleaned up', function (): void {
+    config()->set('capell-insights.default_consent_region', InsightsConsentRegion::OutsideUkOrEurope->value);
+    config()->set('geoip.service');
+    $visit = integrityOutsideVisit();
+    $cleanedUpUuid = $visit->uuid;
+    $visit->delete();
+
+    $this->withCredentials()->withCookie(RecordInsightsEventsAction::VISIT_COOKIE, $cleanedUpUuid)
+        ->postJson(route('capell-insights.events'), [
+            'visit_id' => $cleanedUpUuid,
+            'events' => [integrityPageView()],
+        ])
+        ->assertSuccessful();
+
+    expect(InsightsEvent::query()->count())->toBe(1);
+});
+
 it('ignores a posted visit id that belongs to another visitor cookie', function (): void {
     $owned = integrityOutsideVisit();
     $other = integrityOutsideVisit();

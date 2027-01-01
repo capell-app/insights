@@ -38,6 +38,11 @@
     var visitCookieName = 'capell_insights_visit'
     var consentStorageKey = 'capell_insights_consent'
     var consentBannerSelector = '[data-capell-insights-consent-banner]'
+    var consentLinkSelector = '[data-capell-insights-consent-link]'
+    // The address a link anywhere on the site uses to open the choice again.
+    var consentHash = '#cookie-choices'
+    var consentBannerReopened = false
+    var consentBannerOpener = null
     var policyResolved = false
     var initialPageViewQueued = false
     var acknowledgedConsent = null
@@ -151,6 +156,18 @@
             visitStorageFailed = false
         } catch (error) {
             visitStorageFailed = true
+            // Storage may be unavailable in private browsing or strict environments.
+        }
+    }
+
+    // Somebody who refuses keeps the refusal in this browser and nothing else.
+    function forgetVisit() {
+        pageVisitId = null
+        visitConfirmed = false
+
+        try {
+            window.localStorage.removeItem(visitStorageKey)
+        } catch (error) {
             // Storage may be unavailable in private browsing or strict environments.
         }
     }
@@ -461,6 +478,7 @@
                 restoredConsentReady = false
                 storeConsentDecision(status, [], decidedAt)
             }
+            forgetVisit()
             discardQueuedEvents()
         }
 
@@ -506,13 +524,20 @@
                     }
 
                     return response.json().then(function (response) {
+                        // A refusal has no visit, and a site that records nothing,
+                        // such as one behind a password, answers with none. The
+                        // choice still counts.
+                        var keepsNoVisit =
+                            !acceptsInsights || response?.visit_id === null
+
                         // A later choice remains authoritative even when an earlier
                         // request or JSON body finishes afterwards.
                         if (
                             !requestStillCurrent() ||
                             !response ||
-                            typeof response.visit_id !== 'string' ||
-                            response.visit_id === '' ||
+                            (!keepsNoVisit &&
+                                (typeof response.visit_id !== 'string' ||
+                                    response.visit_id === '')) ||
                             !matchingConsentDecision(
                                 {
                                     status: status,
@@ -525,9 +550,11 @@
                         }
 
                         restoredConsentReady = true
-                        visitConfirmed = true
-                        pageVisitId = response.visit_id
-                        storeVisitId(response.visit_id)
+                        visitConfirmed = !keepsNoVisit
+                        if (!keepsNoVisit) {
+                            pageVisitId = response.visit_id
+                            storeVisitId(response.visit_id)
+                        }
                         storeConsentDecision(
                             status,
                             response.enabled_categories,
@@ -620,29 +647,131 @@
         if (allowed === false) lastSyncedPrivacyAllowance = false
     }
 
-    function reconcileConsentBanner() {
-        var banner = document.querySelector(consentBannerSelector)
+    // The banner hidden, and the small link that opens it again in its place. A
+    // page with a link of its own to the same address needs no second one.
+    function syncConsentLink(banner) {
+        var link = document.querySelector(consentLinkSelector)
 
-        if (banner && (sharedPrivacy() || analyticsRefusedByProvider())) {
-            banner.hidden = true
-            clearBannerHeight()
-            return
+        if (!link) return
+
+        link.hidden =
+            !banner.hidden ||
+            !!sharedPrivacy() ||
+            analyticsRefusedByProvider() ||
+            Array.from(
+                document.querySelectorAll('a[href$="' + consentHash + '"]'),
+            ).some(function (anchor) {
+                return !link.contains(anchor)
+            })
+    }
+
+    function showBanner(banner) {
+        banner.hidden = false
+        publishBannerHeight(banner)
+        syncConsentLink(banner)
+    }
+
+    function hideBanner(banner) {
+        var opener = consentBannerOpener
+        consentBannerReopened = false
+        consentBannerOpener = null
+        banner.hidden = true
+        clearBannerHeight()
+        syncConsentLink(banner)
+        opener?.focus?.()
+    }
+
+    // Opens the choice again for somebody who asks for it, so consent can be taken
+    // back as easily as it was given.
+    function reopenConsentChoice(opener) {
+        var privacy = sharedPrivacy()
+
+        if (privacy) {
+            if (typeof privacy.open !== 'function') return false
+            privacy.open()
+            return true
         }
 
+        var banner = document.querySelector(consentBannerSelector)
+
+        if (!banner || analyticsRefusedByProvider()) return false
+
+        var decision = currentConsentDecision()
+        banner
+            .querySelectorAll('[data-capell-insights-consent-category]')
+            .forEach(function (checkbox) {
+                checkbox.checked =
+                    !!decision &&
+                    decision.categories.indexOf(
+                        checkbox.getAttribute(
+                            'data-capell-insights-consent-category',
+                        ),
+                    ) !== -1
+            })
+        consentBannerReopened = true
+        consentBannerOpener = opener || null
+        showBanner(banner)
+        banner.focus?.()
+
+        return true
+    }
+
+    function reopenFromAddress() {
+        if (disposed || window.location.hash !== consentHash) return
+
+        // The address is used up, so reloading the page does not ask again.
+        if (reopenConsentChoice()) {
+            window.history?.replaceState?.(
+                window.history.state,
+                '',
+                window.location.pathname + window.location.search,
+            )
+        }
+    }
+
+    function reopenFromLink(event) {
         if (
-            !banner ||
-            !policyResolved ||
-            config.consentRequired ||
-            readConsentDecision()
+            event.defaultPrevented ||
+            event.button > 0 ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
         ) {
             return
         }
 
-        banner.hidden = true
-        clearBannerHeight()
+        var anchor = event.target?.closest?.('a[href$="' + consentHash + '"]')
+
+        if (!anchor || !reopenConsentChoice(anchor)) return
+
+        event.preventDefault()
+    }
+
+    function reconcileConsentBanner() {
+        var banner = document.querySelector(consentBannerSelector)
+
+        if (!banner) return
+
+        if (
+            sharedPrivacy() ||
+            analyticsRefusedByProvider() ||
+            (policyResolved &&
+                !config.consentRequired &&
+                !consentBannerReopened &&
+                !readConsentDecision())
+        ) {
+            hideBanner(banner)
+        }
     }
 
     function initializeConsentBanner() {
+        var decision = currentConsentDecision()
+
+        // Also a browser that refused before it was asked to keep nothing else.
+        if (decision && !consentIncludesInsights(decision.categories)) {
+            forgetVisit()
+        }
+
         var banner = document.querySelector(consentBannerSelector)
 
         if (!banner) {
@@ -650,20 +779,7 @@
         }
 
         if (sharedPrivacy() || analyticsRefusedByProvider()) {
-            banner.hidden = true
-            clearBannerHeight()
-
-            return
-        }
-
-        if (
-            currentConsentDecision() ||
-            (policyResolved &&
-                !config.consentRequired &&
-                !readConsentDecision())
-        ) {
-            banner.hidden = true
-            clearBannerHeight()
+            hideBanner(banner)
 
             return
         }
@@ -672,8 +788,16 @@
             '[data-capell-insights-consent-choices]',
         )
 
-        banner.hidden = false
-        publishBannerHeight(banner)
+        if (
+            decision ||
+            (policyResolved &&
+                !config.consentRequired &&
+                !readConsentDecision())
+        ) {
+            hideBanner(banner)
+        } else {
+            showBanner(banner)
+        }
 
         if (typeof ResizeObserver === 'function') {
             var observer = new ResizeObserver(function () {
@@ -692,6 +816,13 @@
                 }
             })
         }
+
+        // Somebody who only looked at a choice already made may leave it as it is.
+        listen(banner, 'keydown', function (event) {
+            if (event.key === 'Escape' && consentBannerReopened) {
+                hideBanner(banner)
+            }
+        })
 
         listen(banner, 'click', function (event) {
             if (!event.target || !event.target.closest) {
@@ -723,9 +854,27 @@
                 return
             }
 
-            submitConsent(consentPayloadForAction(action, banner), function () {
-                banner.hidden = true
-                clearBannerHeight()
+            function closeBanner() {
+                hideBanner(banner)
+            }
+
+            var payload = consentPayloadForAction(action, banner)
+
+            submitConsent(payload, closeBanner).then(function () {
+                var decision = currentConsentDecision()
+
+                // A refusal holds in this browser at once, also when the server
+                // could not be told, so the bar need not stay.
+                if (
+                    action !== 'accept' &&
+                    payload.categories?.insights !== true &&
+                    decision &&
+                    !disposed &&
+                    !banner.hidden &&
+                    !consentIncludesInsights(decision.categories)
+                ) {
+                    closeBanner()
+                }
             })
         })
     }
@@ -783,6 +932,9 @@
                     restoreVisitConsent(events, visitId)
                     return
                 }
+
+                // Refused while this answer was on its way.
+                if (!trackingAllowed()) return
 
                 visitConfirmed = true
                 if (response && typeof response.visit_id === 'string') {
@@ -1349,6 +1501,8 @@
         else trackPageView()
     })
     listen(document, 'click', trackClick, true)
+    listen(document, 'click', reopenFromLink)
+    listen(window, 'hashchange', reopenFromAddress)
     listen(window, 'pagehide', function () {
         flushEvents()
         dispose()
@@ -1372,11 +1526,15 @@
         listen(document, 'DOMContentLoaded', initializeConsentBanner, {
             once: true,
         })
+        listen(document, 'DOMContentLoaded', reopenFromAddress, {
+            once: true,
+        })
         listen(document, 'DOMContentLoaded', trackPageView, {
             once: true,
         })
     } else {
         initializeConsentBanner()
+        reopenFromAddress()
         trackPageView()
     }
 

@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Capell\Core\Facades\CapellCore;
+use Capell\Insights\Actions\BuildAcquisitionSourcesQueryAction;
 use Capell\Insights\Actions\ResolveInsightsHashSaltAction;
+use Capell\Insights\Data\InsightsWindowData;
 use Capell\Insights\Enums\InsightsConsentRegion;
 use Capell\Insights\Enums\InsightsConsentStatus;
 use Capell\Insights\Health\InsightsHealthCheck;
@@ -108,17 +110,13 @@ it('stores essential only categories when non-essential consent is rejected', fu
         ],
     ]);
 
+    // The refusal is all this browser is given to remember.
     $response->assertOk()
-        ->assertCookie('capell_insights_visit')
         ->assertJsonPath('enabled_categories', ['essential'])
-        ->assertJsonStructure(['visit_id', 'enabled_categories']);
+        ->assertJsonPath('visit_id', null);
+    expect($response->headers->getCookies())->toBe([]);
 
-    /** @var string $visitUuid */
-    $visitUuid = $response->json('visit_id');
-
-    $visit = InsightsVisit::query()
-        ->where('uuid', $visitUuid)
-        ->firstOrFail();
+    $visit = InsightsVisit::query()->sole();
 
     $consent = InsightsConsent::query()
         ->where('visit_id', $visit->getKey())
@@ -132,22 +130,34 @@ it('stores essential only categories when non-essential consent is rejected', fu
         ->and($consent->categories->preferences)->toBeFalse();
 });
 
+it('keeps no page or campaign of a visitor who refuses, and counts no visit for them', function (): void {
+    $this->withHeader('Referer', 'http://localhost/offer?utm_source=newsletter&utm_medium=email&utm_campaign=spring')
+        ->postJson(route('capell-insights.consent'), ['status' => InsightsConsentStatus::RejectedNonEssential->value])
+        ->assertOk();
+
+    $visit = InsightsVisit::query()->sole();
+    $sources = BuildAcquisitionSourcesQueryAction::run(new InsightsWindowData(
+        startsAt: now()->subDay()->toImmutable(),
+        endsAt: now()->addDay()->toImmutable(),
+    ));
+
+    expect($visit->consents()->sole()->status)->toBe(InsightsConsentStatus::RejectedNonEssential)
+        ->and($visit->landing_url)->not->toContain('offer')
+        ->and($visit->utm_source)->toBeNull()
+        ->and($visit->utm_medium)->toBeNull()
+        ->and($visit->utm_campaign)->toBeNull()
+        ->and($sources->all())->toBe([]);
+});
+
 it('uses the server resolved consent region instead of the client supplied region', function (): void {
     config()->set('capell-insights.default_consent_region', InsightsConsentRegion::UkOrEurope->value);
 
-    $response = $this->postJson(route('capell-insights.consent'), [
+    $this->postJson(route('capell-insights.consent'), [
         'region' => InsightsConsentRegion::OutsideUkOrEurope->value,
         'status' => InsightsConsentStatus::RejectedNonEssential->value,
-    ]);
+    ])->assertOk();
 
-    $response->assertOk();
-
-    /** @var string $visitUuid */
-    $visitUuid = $response->json('visit_id');
-
-    $visit = InsightsVisit::query()
-        ->where('uuid', $visitUuid)
-        ->firstOrFail();
+    $visit = InsightsVisit::query()->sole();
 
     $consent = InsightsConsent::query()
         ->where('visit_id', $visit->getKey())
@@ -190,7 +200,7 @@ it('stores all non-essential categories when all consent is accepted', function 
         ->and($consent->categories->preferences)->toBeTrue();
 });
 
-it('reuses an existing visit when the insights visit cookie is present', function (): void {
+it('keeps a decision with the visit the browser names, and lets the browser forget that visit on a refusal', function (InsightsConsentStatus $status): void {
     $existingVisit = InsightsVisit::factory()->create([
         'consent_region' => InsightsConsentRegion::Unknown,
         'consent_status' => InsightsConsentStatus::Pending,
@@ -201,26 +211,33 @@ it('reuses an existing visit when the insights visit cookie is present', functio
         ->withCookie('capell_insights_visit', $existingVisit->uuid)
         ->postJson(route('capell-insights.consent'), [
             'region' => InsightsConsentRegion::UkOrEurope->value,
-            'status' => InsightsConsentStatus::RejectedNonEssential->value,
+            'status' => $status->value,
         ]);
 
-    $response->assertOk()
-        ->assertJsonPath('visit_id', $existingVisit->uuid)
-        ->assertCookie('capell_insights_visit');
+    $response->assertOk();
+
+    if ($status === InsightsConsentStatus::AcceptedAll) {
+        $response->assertJsonPath('visit_id', $existingVisit->uuid)->assertCookie('capell_insights_visit');
+    } else {
+        $response->assertJsonPath('visit_id', null)->assertCookieExpired('capell_insights_visit');
+    }
 
     $existingVisit->refresh();
 
     expect(InsightsVisit::query()->count())->toBe(1)
         ->and($existingVisit->consent_region)->toBe(InsightsConsentRegion::UkOrEurope)
-        ->and($existingVisit->consent_status)->toBe(InsightsConsentStatus::RejectedNonEssential)
+        ->and($existingVisit->consent_status)->toBe($status)
         ->and(InsightsConsent::query()->where('visit_id', $existingVisit->getKey())->exists())->toBeTrue();
-});
+})->with([
+    'agreed' => InsightsConsentStatus::AcceptedAll,
+    'refused' => InsightsConsentStatus::RejectedNonEssential,
+]);
 
 it('stores hmac visitor hashes when visitor data hashing is enabled', function (): void {
     $this->saveInsightsSettings(['hash_visitor_data' => true]);
     config()->set('capell-insights.hash_salt', 'insights-test-salt');
 
-    $response = $this
+    $this
         ->withServerVariables([
             'REMOTE_ADDR' => '203.0.113.50',
             'HTTP_USER_AGENT' => 'Capell Consent Test Browser',
@@ -228,16 +245,9 @@ it('stores hmac visitor hashes when visitor data hashing is enabled', function (
         ->postJson(route('capell-insights.consent'), [
             'region' => InsightsConsentRegion::UkOrEurope->value,
             'status' => InsightsConsentStatus::RejectedNonEssential->value,
-        ]);
+        ])->assertOk();
 
-    $response->assertOk();
-
-    /** @var string $visitUuid */
-    $visitUuid = $response->json('visit_id');
-
-    $visit = InsightsVisit::query()
-        ->where('uuid', $visitUuid)
-        ->firstOrFail();
+    $visit = InsightsVisit::query()->sole();
 
     $consent = InsightsConsent::query()
         ->where('visit_id', $visit->getKey())
@@ -262,23 +272,16 @@ it('derives visitor hash salt from the application key when no private salt is c
     $this->saveInsightsSettings(['hash_visitor_data' => true]);
     config()->set('capell-insights.hash_salt');
 
-    $response = $this
+    $this
         ->withServerVariables([
             'REMOTE_ADDR' => '203.0.113.51',
             'HTTP_USER_AGENT' => 'Capell App Key Browser',
         ])
         ->postJson(route('capell-insights.consent'), [
             'status' => InsightsConsentStatus::RejectedNonEssential->value,
-        ]);
+        ])->assertOk();
 
-    $response->assertOk();
-
-    /** @var string $visitUuid */
-    $visitUuid = $response->json('visit_id');
-
-    $visit = InsightsVisit::query()
-        ->where('uuid', $visitUuid)
-        ->firstOrFail();
+    $visit = InsightsVisit::query()->sole();
 
     $derivedSalt = ResolveInsightsHashSaltAction::run($visit->site_id);
     throw_unless(is_string($derivedSalt), RuntimeException::class, 'Expected Insights to derive a visitor hash salt from the application key.');
@@ -290,7 +293,7 @@ it('derives visitor hash salt from the application key when no private salt is c
 it('stores null visitor hashes when visitor data hashing is disabled', function (): void {
     $this->saveInsightsSettings(['hash_visitor_data' => false]);
 
-    $response = $this
+    $this
         ->withServerVariables([
             'REMOTE_ADDR' => '203.0.113.60',
             'HTTP_USER_AGENT' => 'Capell Consent Test Browser',
@@ -298,16 +301,9 @@ it('stores null visitor hashes when visitor data hashing is disabled', function 
         ->postJson(route('capell-insights.consent'), [
             'region' => InsightsConsentRegion::UkOrEurope->value,
             'status' => InsightsConsentStatus::RejectedNonEssential->value,
-        ]);
+        ])->assertOk();
 
-    $response->assertOk();
-
-    /** @var string $visitUuid */
-    $visitUuid = $response->json('visit_id');
-
-    $visit = InsightsVisit::query()
-        ->where('uuid', $visitUuid)
-        ->firstOrFail();
+    $visit = InsightsVisit::query()->sole();
 
     $consent = InsightsConsent::query()
         ->where('visit_id', $visit->getKey())
@@ -324,7 +320,7 @@ it('queues the insights visit cookie for one year', function (): void {
 
     $response = $this->postJson(route('capell-insights.consent'), [
         'region' => InsightsConsentRegion::UkOrEurope->value,
-        'status' => InsightsConsentStatus::RejectedNonEssential->value,
+        'status' => InsightsConsentStatus::AcceptedAll->value,
     ]);
 
     $response->assertOk()

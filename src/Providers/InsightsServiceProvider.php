@@ -71,6 +71,7 @@ final class InsightsServiceProvider extends AbstractPackageServiceProvider
                 '2026_11_12_000003_add_visitor_hash_and_sample_weight_to_insights_visits_table',
                 '2026_11_12_000004_create_insights_daily_visitors_table',
                 '2026_12_08_000001_add_country_and_device_to_insights_visits_table',
+                '2026_12_30_000010_index_the_columns_insights_looks_up',
             ]);
     }
 

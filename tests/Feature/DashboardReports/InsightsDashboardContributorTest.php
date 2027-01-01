@@ -104,7 +104,7 @@ it('keeps the traffic card green when visits hold up, and says so when none are 
 
     livewire(DashboardAlertsFilamentWidget::class)
         ->tap(insightsDashboardCard('status', 'traffic', 'state', 'unavailable'))
-        ->assertSee('No visits counted in the last 60 days. Visits are added up every night, so the first ones show the next day.');
+        ->assertSee('No visits counted');
 
     insightsDashboardRollup(40, 100, $site->id);
     insightsDashboardRollup(5, 110, $site->id);

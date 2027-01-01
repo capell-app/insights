@@ -40,5 +40,7 @@ return [
     'retention_days' => 'Retention',
     'retention_days_helper' => 'Monthly cleanup removes events, consents and rollups older than this, plus inactive visits with no events.',
     'track_clicks' => 'Track clicks',
+    'show_page_views_above_lists' => 'Show page views above the list of pages',
+    'show_page_views_above_lists_helper' => 'A chart of the last 30 days, above Pages and other lists of pages.',
     'track_page_views' => 'Track page views',
 ];

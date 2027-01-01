@@ -11,10 +11,12 @@ use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
 use Capell\Insights\Filament\Widgets\PagesListTrafficChart;
 use Capell\Insights\Models\InsightsDailyRollup;
+use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Tests\InsightsTestCase;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Override;
 use PHPUnit\Framework\Attributes\Test;
@@ -35,6 +37,7 @@ final class PagesListWithTrafficChartTest extends InsightsTestCase
         $this->views($busy, 20);
         Page::factory()->site($quiet)->createOne();
 
+        $this->show(true);
         $list = Livewire::withoutLazyLoading()->test(ListPages::class);
         $list->assertSeeLivewire(PagesListTrafficChart::class); // @phpstan-ignore method.notFound
 
@@ -56,10 +59,32 @@ final class PagesListWithTrafficChartTest extends InsightsTestCase
         $this->assertSame(20, array_sum($charts[0]['params']['data']['datasets'][0]['data']));
     }
 
+    #[Test]
+    public function the_chart_stays_away_until_it_is_switched_on(): void
+    {
+        $this->actingAsAdmin();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->views(Site::factory()->withTranslations()->createOne(), 4);
+
+        DB::enableQueryLog();
+        Livewire::withoutLazyLoading()->test(ListPages::class)->assertDontSeeLivewire(PagesListTrafficChart::class); // @phpstan-ignore method.notFound
+        $asked = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains($query['query'], (new InsightsDailyRollup)->getTable()));
+
+        $this->assertSame([], $asked);
+        $this->assertFalse((new InsightsSettings)->show_page_views_above_lists);
+    }
+
     #[Override]
     protected function getPackageProviders(mixed $app): array
     {
         return [...parent::getPackageProviders($app), AdminPanelProvider::class];
+    }
+
+    private function show(bool $on): void
+    {
+        $settings = resolve(InsightsSettings::class);
+        $settings->show_page_views_above_lists = $on;
+        $settings->save();
     }
 
     private function views(Site $site, int $views): void

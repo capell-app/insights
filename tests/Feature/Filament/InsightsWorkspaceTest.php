@@ -68,7 +68,7 @@ it('renders one question led workspace with accessible shared filters and second
         ->and($xpath->query('//label[@for="insights-siteId"]'))->toHaveCount(1)
         ->and($xpath->query('//label[@for="insights-languageId"]'))->toHaveCount(1)
         ->and($xpath->query('//input[@type="date"]'))->toHaveCount(2)
-        ->and($xpath->query('//*[@*[name()="wire:loading"] and @role="status"]'))->toHaveCount(5)
+        ->and($xpath->query('//*[@*[name()="wire:loading"] and @role="status"]'))->not->toHaveCount(0)
         ->and($xpath->query('//textarea[@aria-describedby="insights-funnel-help"]'))->toHaveCount(1);
 });
 

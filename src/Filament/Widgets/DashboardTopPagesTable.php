@@ -23,6 +23,8 @@ use Override;
 
 final class DashboardTopPagesTable extends CoreTopPagesTable
 {
+    private const int ROWS = 5;
+
     #[Override]
     public static function settingsKey(): string
     {
@@ -70,21 +72,33 @@ final class DashboardTopPagesTable extends CoreTopPagesTable
             $records = [...$records, ...$evaluator->run($actor, $siteId, function () use ($actor, $days, $end, $languageId, $siteId): array {
                 $window = new InsightsWindowData($end->subDays($days), $end->subSecond(), $siteId, is_numeric($languageId) ? (int) $languageId : null);
                 $rows = [];
-                foreach (BuildPopularPagesQueryAction::run($window) as $row) {
-                    $url = SiteAccess::forActor($actor)->query(PageUrl::class)->where('site_id', $siteId)
+                // Most visited first, so the pages are looked up together, and no further than the list goes.
+                foreach (collect(BuildPopularPagesQueryAction::run($window))->sortByDesc('page_views')->values()->chunk(25) as $visited) {
+                    $urls = SiteAccess::forActor($actor)->query(PageUrl::class)->where('site_id', $siteId)
                         ->when($languageId !== null, fn ($query) => $query->where('language_id', $languageId))
-                        ->where('url', $row['path'])->where('status', true)
+                        ->whereIn('url', $visited->pluck('path')->all())->where('status', true)
                         // An uninstalled extension leaves its addresses behind, and its type has no class to load.
-                        ->whereIn('pageable_type', ResolvePublicPageableMorphTypesAction::run())->with('pageable')->first();
-                    $page = $url?->pageable;
-                    if (! $url instanceof PageUrl || ! $page instanceof Page || ! Gate::forUser($actor)->allows('view', $page)) {
-                        continue;
-                    }
+                        ->whereIn('pageable_type', ResolvePublicPageableMorphTypesAction::run())->with('pageable')->orderByDesc('id')->get();
+                    $byPath = $urls->keyBy('url');
+                    // MySQL finds an address whatever its capitals are.
+                    $byPathInAnyCase = $urls->keyBy(static fn (PageUrl $url): string => mb_strtolower($url->url));
 
-                    $destination = Gate::forUser($actor)->allows('update', $page) && $page->blueprint_id !== null
-                        ? GetEditPageResourceUrlAction::run($page)
-                        : ($page->publishVisibilityState() === PublishVisibilityStateEnum::published ? $url->full_url : null);
-                    $rows[] = ['title' => $page->name, 'views' => $row['page_views'], 'url' => $destination];
+                    foreach ($visited as $row) {
+                        $url = $byPath->get($row['path']) ?? $byPathInAnyCase->get(mb_strtolower((string) $row['path']));
+                        $page = $url?->pageable;
+                        if (! $url instanceof PageUrl || ! $page instanceof Page || ! Gate::forUser($actor)->allows('view', $page)) {
+                            continue;
+                        }
+
+                        $destination = Gate::forUser($actor)->allows('update', $page) && $page->blueprint_id !== null
+                            ? GetEditPageResourceUrlAction::run($page)
+                            : ($page->publishVisibilityState() === PublishVisibilityStateEnum::published ? $url->full_url : null);
+                        $rows[] = ['title' => $page->name, 'views' => $row['page_views'], 'url' => $destination];
+
+                        if (count($rows) === self::ROWS) {
+                            return $rows;
+                        }
+                    }
                 }
 
                 return $rows;
@@ -93,6 +107,6 @@ final class DashboardTopPagesTable extends CoreTopPagesTable
 
         usort($records, static fn (array $left, array $right): int => $right['views'] <=> $left['views']);
 
-        return array_slice($records, 0, 5);
+        return array_slice($records, 0, self::ROWS);
     }
 }

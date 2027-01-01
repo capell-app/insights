@@ -101,7 +101,10 @@ final class IngestInsightsBeaconAction
         $cookieVisitUuid = $request->cookie(RecordInsightsEventsAction::VISIT_COOKIE);
 
         if (is_string($cookieVisitUuid) && $cookieVisitUuid !== '') {
-            return hash_equals($cookieVisitUuid, $visitUuid) ? $visitUuid : null;
+            // The clean-up may have deleted the visit this browser still names; it then starts a new one.
+            return hash_equals($cookieVisitUuid, $visitUuid) && InsightsVisit::query()->where('uuid', $visitUuid)->exists()
+                ? $visitUuid
+                : null;
         }
 
         $visit = InsightsVisit::query()

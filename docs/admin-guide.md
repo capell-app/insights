@@ -80,6 +80,14 @@ Marketing Studio dashboards. Use Core’s analytics dashboard for live counts.
 4. Update the **Policy version** when your privacy notice changes, so returning visitors are asked again.
 5. Save the settings. Visitors see a consent banner where they can accept analytics, reject non-essential tracking, or manage their choices before anything is recorded.
 
+### How to let visitors change their mind
+
+Once a visitor has answered, a small **Cookie choices** link stands at the end of the page. It opens the banner again with their present choice, and **Reject non-essential** takes consent back in one press.
+
+To put the link somewhere else, such as your footer menu or privacy page, add an ordinary link to the address `#cookie-choices`. On pages that have such a link, the small one stays away. With Privacy Centre installed, the address opens its banner instead.
+
+The address does nothing on pages that Insights leaves out, and in a browser that sends a Do Not Track or Global Privacy Control signal: nothing is measured there.
+
 ### How to set how long data is kept
 
 1. Go to **System > Insights**.

@@ -39,11 +39,13 @@ The bundled browser script does not listen for form submission events or capture
 
 ## Privacy and consent boundaries
 
-Visitor IP addresses and user agents are HMAC-hashed by default, with a site- and period-specific salt derived from the configured private salt or `APP_KEY`. Each visit also keeps its country (an ISO code from the edge parameter or GeoIP, never from the browser) and its device type (desktop, mobile or tablet, worked out from the user agent before it is hashed), unless **Record visitor country and device type** is off. Both are kept only where Insights may measure the visitor, and are cleared from the visitor's current visit when they withdraw consent. Insights still stores full page, landing, and referrer URLs, titles, UTM values, action labels and locations, simple target selectors, and click coordinates in plaintext. Do not put personal or secret data in URLs, page titles, campaign values, or `data-capell-insights-*` labels.
+Visitor IP addresses and user agents are HMAC-hashed by default, with a site- and period-specific salt derived from the configured private salt or `APP_KEY`. Each visit also keeps its country (an ISO code from the edge parameter or GeoIP, never from the browser) and its device type (desktop, mobile or tablet, worked out from the user agent before it is hashed), unless **Record visitor country and device type** is off. Both are kept only where Insights may measure the visitor, and are cleared from the visitor's current visit when they withdraw consent. A visitor whose first answer is a refusal leaves no landing page, referrer or campaign. For everybody else Insights stores full page, landing, and referrer URLs, titles, UTM values, action labels and locations, simple target selectors, and click coordinates in plaintext. Do not put personal or secret data in URLs, page titles, campaign values, or `data-capell-insights-*` labels.
 
 Global Privacy Control and Do Not Track stop the bundled browser tracker and cause matching beacon requests to be discarded while `honor_privacy_signals` is enabled. UK, European, and unresolved regions require Insights consent by default; traffic resolved outside those regions is opt-out unless **Require consent for all regions** is enabled.
 
 Server-side consent expires after 180 days by default. The bundled browser decision only notices a policy-version change, not that age limit, so an expired visitor is not automatically re-prompted and later events are discarded until consent is submitted again. Use a policy-version update or a consuming consent flow when renewal is required.
+
+Visitors change or take back their choice through the **Cookie choices** link at the end of the page, or any link to `#cookie-choices`. A browser that refuses keeps the refusal and nothing else: no visit cookie and no visit number.
 
 ## Good to know
 

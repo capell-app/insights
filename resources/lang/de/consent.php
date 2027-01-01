@@ -22,11 +22,12 @@ return [
     ],
     'banner' => [
         'title' => 'Wir respektieren Ihre Privatsphäre',
-        'description' => 'Wir verwenden Cookies, um diese Website zu betreiben und, mit Ihrer Einwilligung, um zu messen, wie Besucher sie nutzen. Analyse- oder Marketing-Cookies werden erst gesetzt, wenn Sie zustimmen.',
+        'description' => 'Wir verwenden Cookies, um diese Website zu betreiben und, mit Ihrer Einwilligung, um zu messen, wie Besucher sie nutzen. Analyse- oder Marketing-Cookies werden erst gesetzt, wenn Sie zustimmen. Am Ende der Seite können Sie Ihre Auswahl jederzeit ändern.',
         'accept_all' => 'Alle akzeptieren',
         'reject' => 'Nicht notwendige ablehnen',
         'manage' => 'Auswahl verwalten',
         'save' => 'Auswahl speichern',
+        'reopen' => 'Cookie-Auswahl',
         'insights' => 'Analyse',
         'marketing' => 'Marketing',
         'preferences' => 'Einstellungen',

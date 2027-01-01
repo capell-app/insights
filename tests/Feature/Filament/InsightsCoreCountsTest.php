@@ -47,10 +47,12 @@ it('reads Core counts after the real rollup and prune instead of consented visit
     foreach (range(1, 4) as $unused) {
         $record->execute($site, 'en', ActivityBucketSubjectEnum::PageView, (string) $url->id, $day);
     }
+
     $record->execute($site, 'en', ActivityBucketSubjectEnum::Click, $url->id . ' button', $day);
     $foreign = Site::factory()->create();
     $record->execute($foreign, 'en', ActivityBucketSubjectEnum::PageView, (string) $url->id, $day);
     $record->execute($site, 'de', ActivityBucketSubjectEnum::PageView, (string) $url->id, $day);
+
     $visit = InsightsVisit::factory()->create(['site_id' => $site->id, 'language_id' => $language->id]);
     InsightsEvent::factory()->create(['visit_id' => $visit->id, 'site_id' => $site->id, 'language_id' => $language->id, 'type' => InsightsEventType::PageView, 'path' => '/consented-only', 'occurred_at' => $day]);
 
@@ -90,6 +92,7 @@ it('keeps behavioural widgets on both dashboards without a second traffic counte
         $owned = array_values(array_filter($widgets, fn (string $class): bool => str_starts_with($class, 'Capell\\Insights\\')));
         expect($owned)->toEqualCanonicalizing($expected[$dashboard->value]);
     }
+
     expect(collect(CapellAdmin::getOverviewStats(false))->pluck('key')->filter(fn (mixed $key): bool => is_string($key) && str_starts_with($key, 'insights_overview.'))->all())->toBe([]);
 });
 
@@ -101,6 +104,7 @@ it('uses the selected calendar dates for Core UTC counts in a non UTC applicatio
             'subject_key' => '42', 'bucket_started_at' => '2026-12-0' . $day . ' 12:00:00', 'count' => $day,
         ]);
     }
+
     $window = new InsightsWindowData(
         CarbonImmutable::parse('2026-12-02', $timezone),
         CarbonImmutable::parse('2026-12-02', $timezone)->endOfDay(),

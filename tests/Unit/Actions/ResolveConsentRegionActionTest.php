@@ -22,12 +22,6 @@ it('uses the uk or europe config fallback when GeoIP is not configured', functio
     expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::UkOrEurope);
 });
 
-it('uses the outside uk or europe config fallback when GeoIP is not configured', function (): void {
-    config()->set('capell-insights.default_consent_region', 'outside_uk_or_europe');
-
-    expect(ResolveConsentRegionAction::run())->toBe(InsightsConsentRegion::OutsideUkOrEurope);
-});
-
 it('uses the configured fallback when GeoIP is not bound', function (): void {
     config()->set('geoip.service', 'missing');
     config()->set('capell-insights.default_consent_region', 'outside_uk_or_europe');
@@ -54,7 +48,7 @@ it('maps uk and europe country codes to uk or europe consent region', function (
 
     expect($resolver->resolveFromLocation(['iso_code' => $countryCode]))
         ->toBe(InsightsConsentRegion::UkOrEurope);
-})->with(['GB', 'FR', 'NO', 'CH']);
+})->with(['GB', 'FR', 'NO', 'CH', 'Reunion' => 'RE', 'Aland Islands' => 'AX', 'Jersey' => 'JE']);
 
 it('maps non-listed country codes to outside uk or europe consent region', function (): void {
     config()->set('capell-insights.default_consent_region');

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Insights\Actions\BuildInsightsOverviewStatsAction;
 use Capell\Insights\Actions\BuildPopularPagesQueryAction;
 use Capell\Insights\Actions\RebuildInsightsDailyRollupsAction;
 use Capell\Insights\Data\InsightsWindowData;
@@ -82,3 +83,30 @@ it('uses daily rollups for day-aligned popular page windows once aggregates exis
             'clicks' => 2,
         ]);
 });
+
+it('counts the visits of today in a report that ends today', function (int $daysBefore): void {
+    config()->set('capell-insights.dashboard_cache_ttl_seconds', 0);
+    $visit = InsightsVisit::factory()->create();
+    $view = static fn (string $at): InsightsEvent => InsightsEvent::factory()->create([
+        'visit_id' => $visit->getKey(),
+        'path' => '/pricing',
+        'url' => 'https://example.test/pricing',
+        'occurred_at' => CarbonImmutable::parse($at),
+    ]);
+
+    $view('2026-07-19 15:00:00');
+    $view('2026-07-20 00:01:00');
+    $this->travelTo(CarbonImmutable::parse('2026-07-20 00:05:00'));
+    RebuildInsightsDailyRollupsAction::run();
+    $this->travelTo(CarbonImmutable::parse('2026-07-20 12:00:00'));
+    $view('2026-07-20 11:00:00');
+
+    $today = CarbonImmutable::today();
+    $window = new InsightsWindowData($today->subDays($daysBefore), $today->endOfDay());
+
+    expect(BuildPopularPagesQueryAction::run($window)->firstWhere('path', '/pricing'))->toMatchArray(['page_views' => 3])
+        ->and(BuildInsightsOverviewStatsAction::run($window)->firstWhere('id', 'page-views'))->toMatchArray(['value' => 3]);
+})->with([
+    'the seven days the page opens with' => [6],
+    'a longer range' => [20],
+]);

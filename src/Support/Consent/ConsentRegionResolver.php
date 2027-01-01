@@ -19,6 +19,11 @@ final class ConsentRegionResolver
         'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE',
         'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT',
         'RO', 'SK', 'SI', 'ES', 'SE', 'GB', 'IS', 'LI', 'NO', 'CH',
+        // Places with a country code of their own where the law of the EU holds: French Guiana,
+        // Guadeloupe, Martinique, Mayotte, Reunion, Saint Martin and the Aland Islands.
+        'GF', 'GP', 'MQ', 'YT', 'RE', 'MF', 'AX',
+        // Gibraltar, Guernsey, Jersey and the Isle of Man have the same rule in laws of their own.
+        'GI', 'GG', 'JE', 'IM',
     ];
 
     /** A provider lookup is kept on the request, so the consent check and the visit share it. */

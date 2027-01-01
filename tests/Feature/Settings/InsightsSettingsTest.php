@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Capell\Insights\Filament\Settings\InsightsSettingsSchema;
 use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Tests\Fixtures\InsightsSettingsForm;
 use Livewire\Livewire;
@@ -23,6 +22,7 @@ it('loads insights settings defaults', function (): void {
         'insights.retention_days',
         'insights.hash_visitor_data',
         'insights.record_country_and_device',
+        'insights.show_page_views_above_lists',
         'insights.ignored_paths',
         'insights.ignored_selectors',
     ];
@@ -38,11 +38,6 @@ it('loads insights settings defaults', function (): void {
     expect(resolve(InsightsSettings::class)->retention_days)->toBe(365)
         ->and(resolve(InsightsSettings::class)->record_country_and_device)->toBeTrue();
     expect($settingsMigrator->exists('insights.track_form-builder'))->toBeFalse();
-});
-
-it('normalizes textarea settings lists', function (): void {
-    expect(InsightsSettingsSchema::listToTextarea(['/admin*', '/livewire*']))->toBe('/admin*' . PHP_EOL . '/livewire*')
-        ->and(InsightsSettingsSchema::textareaToList("/admin*\n\n /livewire* \n"))->toBe(['/admin*', '/livewire*']);
 });
 
 it('renames the legacy form tracking setting without losing its value', function (): void {

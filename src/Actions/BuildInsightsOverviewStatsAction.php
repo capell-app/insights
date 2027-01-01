@@ -139,7 +139,8 @@ final class BuildInsightsOverviewStatsAction
         $rollupEndsAt = $window->endsAt->equalTo($endsAtEndOfDay)
             ? $endsAtEndOfDay
             : $window->endsAt->startOfDay()->subMicrosecond();
-        $latestRollupEndsAt = CarbonImmutable::parse($latestRollupDay)->endOfDay();
+        // A row for today holds only what had been counted when it was made, so today is counted from the visits.
+        $latestRollupEndsAt = CarbonImmutable::parse($latestRollupDay)->endOfDay()->min(CarbonImmutable::yesterday()->endOfDay());
         $configuredRebuildDays = config('capell-insights.rollup_rebuild_days', 30);
         $rebuildDays = is_numeric($configuredRebuildDays) ? max(1, (int) $configuredRebuildDays) : 30;
         $knownRollupStartsAt = $latestRollupEndsAt->startOfDay()->subDays($rebuildDays - 1);

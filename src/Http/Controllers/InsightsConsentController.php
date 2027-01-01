@@ -104,7 +104,8 @@ class InsightsConsentController
         }
 
         return response()->json([
-            'visit_id' => $consent->visit?->uuid,
+            // A refusal is all this browser keeps, so it is given no visit.
+            'visit_id' => $consent->categories->insights ? $consent->visit?->uuid : null,
             'enabled_categories' => $this->enabledCategories($consent->categories),
         ]);
     }

@@ -20,7 +20,7 @@ return [
     'direct' => 'Direkt',
     'events' => 'Ereignisse',
     'insights' => 'Insights',
-    'insights_hint' => 'Insights erfasst Erstanbieter-Besuche, Ereignisse, Einwilligungen, Klicks und Besucherpfade.',
+    'insights_hint' => 'Insights zeigt, wie Besucher Ihre Website nutzen: Besuche, Klicks, Ereignisse, Einwilligungen und Wege durch die Website.',
     'last_path' => 'Letzter Pfad',
     'medium' => 'Medium',
     'metric' => 'Messgröße',

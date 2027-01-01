@@ -6,27 +6,42 @@ use Capell\Insights\Actions\ResolveInsightsHashSaltAction;
 use Carbon\CarbonImmutable;
 
 it('uses a configured private insights hash salt when present', function (): void {
-    config()->set('capell-insights.hash_salt', ' private-insights-salt ');
-    config()->set('app.key', 'base64:application-key');
+    $saltFor = static function (string $configuredSalt, string $applicationKey): ?string {
+        config()->set('capell-insights.hash_salt', $configuredSalt);
+        config()->set('app.key', $applicationKey);
 
-    expect(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')))
-        ->not->toBe('private-insights-salt');
+        return ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01'));
+    };
+
+    $salt = $saltFor(' private-insights-salt ', 'base64:application-key');
+
+    expect($salt)->toBeString()
+        ->not->toBe('private-insights-salt')
+        ->toBe($saltFor('private-insights-salt', 'base64:another-key'))
+        ->not->toBe($saltFor('another-private-salt', 'base64:application-key'));
 });
 
 it('derives the insights hash salt from the application key by default', function (): void {
     config()->set('capell-insights.hash_salt');
     config()->set('app.key', 'base64:application-key');
+    $salt = ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01'));
 
-    expect(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')))
-        ->toBe(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')));
+    config()->set('app.key', 'base64:another-key');
+
+    expect($salt)->toBeString()->not->toBeEmpty()
+        ->not->toBe(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')));
 });
 
 it('ignores the public legacy salt when an application key is available', function (): void {
-    config()->set('capell-insights.hash_salt', ' capell-insights ');
     config()->set('app.key', 'base64:application-key');
+    config()->set('capell-insights.hash_salt');
+    $withoutSalt = ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01'));
+
+    config()->set('capell-insights.hash_salt', ' capell-insights ');
 
     expect(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')))
-        ->toBe(ResolveInsightsHashSaltAction::run(1, CarbonImmutable::parse('2026-07-01')));
+        ->toBeString()
+        ->toBe($withoutSalt);
 });
 
 it('falls back to the legacy salt only when no usable application key exists', function (?string $applicationKey): void {

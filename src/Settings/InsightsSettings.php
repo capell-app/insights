@@ -30,6 +30,9 @@ final class InsightsSettings extends Settings implements SettingsContract
 
     public bool $record_country_and_device = true;
 
+    /** The page views chart above the list of pages, and above other lists of pages such as the events. */
+    public bool $show_page_views_above_lists = false;
+
     /** @var list<string> */
     public array $ignored_paths = ['/admin*', '/livewire*', '/capell/insights*', '/_debugbar*', '/_clockwork*', '/storage*'];
 

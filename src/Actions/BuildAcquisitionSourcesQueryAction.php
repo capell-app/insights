@@ -50,6 +50,8 @@ final class BuildAcquisitionSourcesQueryAction
                 DB::raw('COUNT(*) as visits'),
             ])
             ->whereBetween('started_at', [$window->startsAt, $window->endsAt])
+            // A decision on its own, such as a refusal or one from an ignored address, is no visit.
+            ->where(fn (Builder $builder): Builder => $builder->whereDoesntHave('consents')->orWhereHas('events'))
             ->when($window->siteId !== null, fn (Builder $builder): Builder => $builder->where('site_id', $window->siteId))
             ->when($window->languageId !== null, fn (Builder $builder): Builder => $builder->where('language_id', $window->languageId))
             ->groupBy('utm_source', 'utm_medium', 'utm_campaign', 'referrer_url')

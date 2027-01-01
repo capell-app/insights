@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Capell\Insights\Actions\CanRecordForInsightsVisitAction;
 use Capell\Insights\Actions\PurgeInsightsDataAction;
+use Capell\Insights\Enums\InsightsConsentRegion;
+use Capell\Insights\Enums\InsightsConsentStatus;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Models\InsightsConsent;
 use Capell\Insights\Models\InsightsDailyRollup;
@@ -64,6 +67,23 @@ it('purges insights events consents and eligible visits older than retention', f
     } finally {
         CarbonImmutable::setTestNow();
     }
+});
+
+it('goes on counting a visitor who still comes after the clean-up passes the day they agreed', function (): void {
+    $visit = InsightsVisit::factory()->create([
+        'consent_region' => InsightsConsentRegion::UkOrEurope,
+        'consent_status' => InsightsConsentStatus::Granular,
+        'last_seen_at' => now()->subDay()->toImmutable(),
+    ]);
+    InsightsConsent::factory()->create([
+        'visit_id' => $visit->getKey(),
+        'decided_at' => now()->subDays(60)->toImmutable(),
+    ]);
+
+    PurgeInsightsDataAction::run(30);
+
+    expect($visit->consents()->exists())->toBeTrue()
+        ->and(CanRecordForInsightsVisitAction::run($visit->refresh()))->toBeTrue();
 });
 
 it('uses settings retention days when no override is provided', function (): void {

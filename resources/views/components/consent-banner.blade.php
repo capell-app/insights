@@ -3,6 +3,7 @@
     data-capell-insights-consent-banner
     hidden
     role="dialog"
+    tabindex="-1"
     aria-modal="false"
     aria-labelledby="capell-insights-consent-title"
     aria-describedby="capell-insights-consent-description"
@@ -34,8 +35,35 @@
             font-size: 1rem;
         }
 
-        .capell-insights-consent-banner[hidden] {
+        /* The colours above follow the light or dark look of the page, also in a theme that does not say so to the browser. */
+        .dark .capell-insights-consent-banner {
+            color-scheme: dark;
+        }
+
+        /* A dark accent would melt into the dark bar. */
+        .dark .capell-insights-consent-banner__button--primary {
+            border-color: color-mix(in srgb, CanvasText 40%, transparent);
+        }
+
+        .capell-insights-consent-banner[hidden],
+        .capell-insights-consent-link[hidden] {
             display: none;
+        }
+
+        /* The end of the page, in the colours the page itself has there. */
+        .capell-insights-consent-link {
+            margin: 0;
+            padding: 0.25rem 1rem;
+            text-align: center;
+            font-size: 0.875rem;
+        }
+
+        .capell-insights-consent-link a {
+            display: inline-block;
+            padding: 0.5rem;
+            color: inherit;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
         }
 
         .capell-insights-consent-banner__panel {
@@ -285,3 +313,16 @@
         </div>
     </div>
 </section>
+
+{{-- Shown by the script in place of the closed banner, unless the page links to this address itself. --}}
+<p
+    class="capell-insights-consent-link"
+    data-capell-insights-consent-link
+    data-capell-insights-ignore
+    hidden
+>
+    <a
+        href="#cookie-choices"
+        >{{ __('capell-insights::consent.banner.reopen') }}</a
+    >
+</p>

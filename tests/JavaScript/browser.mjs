@@ -26,6 +26,9 @@ export function browser({
     // Answers an events post: an object is sent as JSON, null as 204 No Content.
     eventsResponse = () => ({ visit_id: 'visit' }),
     consentVisitId = 'visit',
+    hash = '',
+    // A link to the consent choice that the page has of its own, such as in its footer.
+    ownConsentLink = false,
 } = {}) {
     const requests = []
     const timers = new Map()
@@ -74,7 +77,23 @@ export function browser({
         ...configOverrides,
     }
     const choices = { hidden: true }
+    const checkboxes = ['insights', 'marketing', 'preferences'].map((name) => ({
+        checked: false,
+        getAttribute: () => name,
+    }))
+    let focused = null
+    const anchor = (name) => ({
+        closest: (selector) =>
+            selector === 'a[href$="#cookie-choices"]' ? anchors[name] : null,
+        focus: () => (focused = name),
+    })
+    const anchors = { bar: anchor('bar'), footer: anchor('footer') }
+    const consentLink = {
+        hidden: true,
+        contains: (element) => element === anchors.bar,
+    }
     const banner = {
+        focus: () => (focused = 'banner'),
         hidden: true,
         offsetHeight: 64,
         addEventListener: (name, callback) =>
@@ -86,7 +105,10 @@ export function browser({
             selector === '[data-capell-insights-consent-choices]'
                 ? choices
                 : null,
-        querySelectorAll: () => [],
+        querySelectorAll: (selector) =>
+            selector === '[data-capell-insights-consent-category]'
+                ? checkboxes
+                : [],
     }
     const document = {
         title: 'Public page',
@@ -111,8 +133,16 @@ export function browser({
                 return banner
             }
 
+            if (selector === '[data-capell-insights-consent-link]') {
+                return consentLink
+            }
+
             return null
         },
+        querySelectorAll: (selector) =>
+            selector === 'a[href$="#cookie-choices"]'
+                ? [anchors.bar, ...(ownConsentLink ? [anchors.footer] : [])]
+                : [],
         addEventListener: (name, callback) =>
             addListener(documentListeners, name, callback),
         removeEventListener: (name, callback) =>
@@ -124,6 +154,13 @@ export function browser({
         location: {
             origin: 'https://example.test',
             href: 'https://example.test/page',
+            pathname: '/page',
+            search: '',
+            hash,
+        },
+        history: {
+            state: null,
+            replaceState: () => (window.location.hash = ''),
         },
         localStorage: {
             getItem: (key) => {
@@ -134,6 +171,11 @@ export function browser({
                 if (storageUnavailable || storageWriteUnavailable)
                     throw new Error('Storage unavailable')
                 storage.set(key, value)
+            },
+            removeItem: (key) => {
+                if (storageUnavailable || storageWriteUnavailable)
+                    throw new Error('Storage unavailable')
+                storage.delete(key)
             },
         },
         setTimeout: (callback, delay) => {
@@ -161,7 +203,12 @@ export function browser({
     })
     const consentResponse = (payload) =>
         response({
-            visit_id: consentVisitId,
+            // As the server answers: a refusal has no visit.
+            visit_id:
+                payload.status === 'accepted_all' ||
+                payload.categories?.insights === true
+                    ? consentVisitId
+                    : null,
             enabled_categories:
                 consentCategories !== undefined
                     ? consentCategories
@@ -280,7 +327,26 @@ export function browser({
             }),
         storedVisit: () => storage.get('capell_insights_visit_id'),
         bannerHeight: () => rootStyles.get('--capell-insights-banner-height'),
+        storedKeys: () => [...storage.keys()].sort(),
         bannerVisible: () => !banner.hidden,
+        consentLinkVisible: () => !consentLink.hidden,
+        chosen: () =>
+            checkboxes
+                .filter((checkbox) => checkbox.checked)
+                .map((checkbox) => checkbox.getAttribute()),
+        focused: () => focused,
+        hash: () => window.location.hash,
+        followConsentLink: (name = 'bar') => {
+            let prevented = false
+            dispatch(documentListeners, 'click', {
+                target: anchors[name],
+                button: 0,
+                preventDefault: () => (prevented = true),
+            })
+            return prevented
+        },
+        pressEscape: () =>
+            dispatch(bannerListeners, 'keydown', { key: 'Escape' }),
         choicesVisible: () => !choices.hidden,
         clickConsent: (action) => {
             const attributes = new Map()

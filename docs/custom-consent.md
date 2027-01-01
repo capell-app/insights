@@ -18,6 +18,8 @@ const acknowledged = await window.CapellInsights.consent({
 
 Supply `termsAccepted` from the fresh user decision. Use `status: 'rejected_non_essential'` for rejection and `status: 'accepted_all'` only when all optional categories were explicitly selected.
 
+A rejection is answered with `visit_id: null`: the server keeps the decision as a record, expires the visit cookie if the browser has one, and the tracker removes the visit number it held. Give visitors a control of your own to change their mind; `#cookie-choices` opens only the package banner or Privacy Centre's.
+
 Set `capell-insights.consent_restoration_required` to `true` when the custom interface restores its own remembered choice. This keeps optional tracking blocked from startup until a matching read-only restoration succeeds or the user makes a fresh acknowledged choice. The default is `false` for the package’s standalone consent interface.
 
 To restore an earlier interface choice, call `restoreConsent()` with its status and categories. This is read-only: it does not post a consent record, accept new terms, renew an expired decision or change the stored decision. It resolves to `true` only when the tracker already holds a matching acknowledgement for the current policy, within the configured `consent_expires_days` period. A `false` result requires a fresh choice; keep optional analytics disabled while restoration is pending or unsuccessful. Never call `consent()` automatically to renew an old choice on page load.

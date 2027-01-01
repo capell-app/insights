@@ -49,6 +49,7 @@ Typed Actions handle beacon validation, event storage, rollups, consent, and ret
 - Frontend page with tracker active (frontend).
 - Consent banner flow (frontend).
 - Public root page with the Insights tracker active (frontend).
+- Close-up of the top actions table (admin).
 
 ## Install Impact
 

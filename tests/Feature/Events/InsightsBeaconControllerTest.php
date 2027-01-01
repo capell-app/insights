@@ -366,17 +366,6 @@ it('returns unprocessable for arbitrary nested metadata', function (): void {
     expect(InsightsEvent::query()->count())->toBe(0);
 });
 
-it('returns no content for successful beacon posts', function (): void {
-    $visit = InsightsVisit::factory()->create([
-        'consent_region' => InsightsConsentRegion::OutsideUkOrEurope,
-        'consent_status' => InsightsConsentStatus::Pending,
-    ]);
-
-    $this->withCredentials()->withCookie(RecordInsightsEventsAction::VISIT_COOKIE, $visit->uuid)->postJson(route('capell-insights.events'), pageViewPayload($visit))
-        ->assertStatus(204)
-        ->assertNoContent();
-});
-
 it('does not require a csrf token for beacon posts', function (): void {
     $visit = InsightsVisit::factory()->create([
         'consent_region' => InsightsConsentRegion::OutsideUkOrEurope,

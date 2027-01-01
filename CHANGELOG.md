@@ -4,6 +4,17 @@ All notable changes to `capell-app/insights` will be documented in this file.
 
 ## Unreleased
 
+- Visitors can change their mind about cookies without Privacy Centre. Once the consent bar is closed, a small **Cookie choices** link stands at the foot of the page and opens it again. To put the link in your own footer or privacy page, link to `#cookie-choices`; the small link then stays away. With Privacy Centre installed, the same address opens its banner.
+- A visitor who refuses keeps only that refusal in their browser: no visit cookie and no visit number. One who takes consent back loses both. `POST /capell/insights/consent` answers a refusal with `visit_id: null`.
+- Insights keeps no landing page, referrer or campaign of a visitor who refuses, and the sources in the digest count only visits that recorded something. With a short **Retention**, a visitor who still comes keeps the decision they made, and one whose earlier visit was cleaned up is counted again.
+- The consent bar closes on every choice, also on a site behind a password or another access policy, and closes on a refusal when the server cannot be reached.
+- Visitors in the French overseas regions, the Åland Islands, Gibraltar, Jersey, Guernsey and the Isle of Man are asked before they are counted, like those in the rest of Europe.
+- **Recent journeys** and **Top actions** follow the site and the language chosen on the dashboard.
+- The digest counts today, in its popular pages as in its totals.
+- Lists, clean-ups and links between tables find their rows through an index. Run the new migration.
+- The page views chart above the list of pages is off, also on existing sites. Switch it on with **Show page views above the list of pages** in the Insights settings. While it is off, nothing is read for it.
+- The consent bar is dark on a page in dark mode, in every theme.
+- The list of top pages on the dashboard looks its pages up together, and stops when it is full.
 - The list of top pages on the dashboard keeps working after an extension with its own pages is uninstalled.
 - Starting a command or a page takes less memory: the text editor is loaded where one is shown. **Track as event** is in the link box of every text editor as before.
 - The link box of the text editor is the one Capell has without Insights, with **Track as event** added. You can find a page by its title, `www.example.com`, an email address or a phone number becomes a link that works, and an address that would not work is refused with the reason. Links already marked as an event stay as they are.

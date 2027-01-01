@@ -293,7 +293,7 @@ it('keeps marketplace screenshots backed by committed assets', function (): void
 
     throw_unless(is_array($screenshots), RuntimeException::class, 'Expected Insights marketplace screenshots to be an array.');
 
-    expect($screenshots)->toHaveCount(5);
+    expect(array_column($screenshots, 'path'))->toContain('docs/screenshots/insights-close-up.webp');
 
     foreach ($screenshots as $screenshot) {
         throw_unless(is_array($screenshot), RuntimeException::class, 'Expected Insights screenshot entries to be arrays.');

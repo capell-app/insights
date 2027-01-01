@@ -3,5 +3,5 @@
 declare(strict_types=1);
 
 return [
-    'description' => 'Insights erfasst Erstanbieter-Besuche, Ereignisse, Einwilligungsentscheidungen, Seitenaufrufe, Klicks und Journey-Daten für Capell-Sites.',
+    'description' => 'Insights zählt auf Ihrer eigenen Website Besuche, Seitenaufrufe, Klicks und Ereignisse und hält fest, wer eingewilligt hat.',
 ];

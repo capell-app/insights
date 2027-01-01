@@ -115,6 +115,19 @@ it('renders compact mobile consent actions with their accessible controls intact
         });
 });
 
+it('puts the link that opens the consent choice again on every page, the same for everybody', function (): void {
+    /** @var RenderHookRegistry<RenderHookContext> $registry */
+    $registry = resolve(RenderHookRegistry::class);
+    $first = $registry->renderAll(RenderHookLocation::BodyEnd);
+
+    request()->cookies->set('capell_insights_visit', 'a-visit-of-this-browser');
+    $second = $registry->renderAll(RenderHookLocation::BodyEnd);
+
+    expect($first)->toContain('href="#cookie-choices"')
+        ->toContain(__('capell-insights::consent.banner.reopen'))
+        ->and($second)->toBe($first);
+});
+
 it('renders the public tracker without querying the configured database cache store', function (): void {
     config([
         'cache.default' => 'database',

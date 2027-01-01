@@ -35,7 +35,11 @@ final class PurgeInsightsDataAction
         );
 
         $deletedConsents = $this->deleteInBatches(
-            InsightsConsent::query()->where('decided_at', '<', $cutoff),
+            // The decision behind a visit that is still in use is its proof of consent, and what lets
+            // that visitor be counted, so it goes when the visit does.
+            InsightsConsent::query()
+                ->where('decided_at', '<', $cutoff)
+                ->whereDoesntHave('visit', fn (Builder $visits): Builder => $visits->where('last_seen_at', '>=', $cutoff)),
             $resolvedBatchSize,
         );
 

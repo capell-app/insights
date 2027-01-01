@@ -7,6 +7,7 @@ use Capell\Core\Models\Site;
 use Capell\Insights\Enums\InsightsEventType;
 use Capell\Insights\Filament\Widgets\PagesListTrafficChart;
 use Capell\Insights\Models\InsightsDailyRollup;
+use Capell\Insights\Settings\InsightsSettings;
 use Capell\Insights\Tests\Fixtures\Models\SiteScopedUser;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Carbon\CarbonImmutable;
@@ -32,6 +33,7 @@ function pageViewRollup(Site $site, CarbonImmutable $day, int $views, string $ty
     ]);
 }
 
+// Outcome: the line a person sees has one point a day and counts views only; the drawing itself is a canvas.
 it('shows the last 30 days of page views above the Pages list', function (): void {
     test()->actingAsAdmin();
     $site = Site::factory()->createOne();
@@ -41,12 +43,17 @@ it('shows the last 30 days of page views above the Pages list', function (): voi
     pageViewRollup($site, $today->subDays(30), 100);
     pageViewRollup($site, $today, 50, InsightsEventType::Click->value);
 
+    expect(PageResource::getWidgets())->not->toContain(PagesListTrafficChart::class);
+    $settings = resolve(InsightsSettings::class);
+    $settings->show_page_views_above_lists = true;
+    $settings->save();
+
     expect(PageResource::getWidgets())->toContain(PagesListTrafficChart::class);
 
     $chart = Livewire::test(PagesListTrafficChart::class)->assertSuccessful()->instance();
     assert($chart instanceof PagesListTrafficChart);
     /** @var array{labels: list<string>, datasets: list<array{label: string, data: list<int>}>} $data */
-    $data = (fn (): array => $this->getData())->call($chart);
+    $data = new ReflectionMethod($chart, 'getData')->invoke($chart);
     $series = $data['datasets'][0]['data'];
 
     expect($series)->toHaveCount(30)
@@ -89,10 +96,7 @@ it('totals only the sites a person with one site can read', function (): void {
         $chart = Livewire::test(PagesListTrafficChart::class)->assertSuccessful()->instance();
         assert($chart instanceof PagesListTrafficChart);
 
-        /** @var array{labels: list<string>, datasets: list<array{label: string, data: list<int>}>} $data */
-        $data = (fn (): array => $this->getData())->call($chart);
-
-        expect(array_sum($data['datasets'][0]['data']))->toBe(3);
+        expect(pagesChartTotal($chart))->toBe(3);
     } finally {
         auth()->logout();
         $registrar->setPermissionsTeamId(null);
@@ -146,6 +150,10 @@ it('is hidden and empty when the rollups table is missing', function (): void {
         ->and(pagesChartTotal(new PagesListTrafficChart))->toBe(0);
 });
 
+// Outcome: an open Pages list asks the server nothing by itself.
 it('does not poll', function (): void {
-    expect((fn (): ?string => $this->getPollingInterval())->call(new PagesListTrafficChart))->toBeNull();
+    test()->actingAsAdmin();
+    Site::factory()->createOne();
+
+    Livewire::test(PagesListTrafficChart::class)->assertOk()->assertDontSeeHtml('wire:poll');
 });

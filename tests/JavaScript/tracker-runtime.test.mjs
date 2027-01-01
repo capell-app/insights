@@ -171,6 +171,42 @@ test('banner choices toggle accessibly and rejection keeps analytics disabled', 
     assert.deepEqual(page.events(), [])
 })
 
+for (const action of ['accept', 'reject']) {
+    test(`the banner closes on ${action} where the site keeps no visit, and stays closed on the next page`, async () => {
+        const sharedStorage = new Map()
+        const page = browser({ sharedStorage, consentVisitId: null })
+        page.resolve({ consent_required: true })
+        await settle()
+        page.clickConsent(action)
+        await settle()
+        assert.equal(page.bannerVisible(), false)
+
+        const nextPage = browser({
+            sharedStorage,
+            consentVisitId: null,
+            initialTime: page.now(),
+        })
+        nextPage.resolve({ consent_required: true })
+        await settle()
+        assert.equal(nextPage.bannerVisible(), false)
+    })
+}
+
+for (const consentPersistence of ['failed', 'non-ok']) {
+    test(`a refusal closes the banner when the server could not note it: ${consentPersistence}`, async () => {
+        const page = browser({ consentPersistence })
+        page.resolve({ consent_required: true })
+        await settle()
+        page.clickConsent('accept')
+        await settle()
+        assert.equal(page.bannerVisible(), true)
+        page.clickConsent('reject')
+        await settle()
+        assert.equal(page.bannerVisible(), false)
+        assert.deepEqual(page.events(), [])
+    })
+}
+
 test('custom consent restoration blocks remembered grants until a read-only handoff', async () => {
     const page = browser({
         consentRestorationRequired: true,
@@ -223,11 +259,11 @@ test('navigation disposes listeners, queued events, policy timer and pending ack
     const newApi = page.reinitialize()
     await settle()
     assert.notEqual(newApi, oldApi)
-    assert.equal(page.listenerCount('click'), 1)
+    assert.equal(page.listenerCount('click'), browser().listenerCount('click'))
     assert.equal(page.listenerCount('visibilitychange'), 1)
     const thirdApi = page.reinitialize()
     assert.notEqual(thirdApi, newApi)
-    assert.equal(page.listenerCount('click'), 1)
+    assert.equal(page.listenerCount('click'), browser().listenerCount('click'))
     assert.equal(page.listenerCount('visibilitychange'), 1)
 })
 
@@ -270,7 +306,7 @@ test('cached document restoration creates exactly one fresh tracker', async () =
     assert.equal(page.listenerCount('click'), 0)
     const resumedApi = page.pageshow()
     assert.notEqual(resumedApi, oldApi)
-    assert.equal(page.listenerCount('click'), 1)
+    assert.equal(page.listenerCount('click'), browser().listenerCount('click'))
     assert.equal(page.listenerCount('visibilitychange'), 1)
     assert.equal(await oldApi.consent({ status: 'accepted_all' }), false)
     page.resolve({ consent_required: false })
@@ -509,4 +545,144 @@ test('the track API drops a custom event whose name the events endpoint would re
         events.map((event) => event.event_name),
         ['open_demo', 'any-click-name'],
     )
+})
+
+test('a refusal leaves nothing in the browser except the refusal', async () => {
+    const page = browser()
+    page.resolve({ consent_required: true })
+    await settle()
+    page.clickConsent('reject')
+    await settle()
+
+    assert.deepEqual(page.storedKeys(), ['capell_insights_consent'])
+})
+
+for (const consentPersistence of ['success', 'failed']) {
+    test(`somebody who agreed can take it back from the link the bar leaves behind: ${consentPersistence}`, async () => {
+        const sharedStorage = new Map([['capell_insights_visit_id', 'visit']])
+        const page = browser({
+            sharedStorage,
+            consentPersistence,
+            consent: {
+                status: 'accepted_all',
+                categories: [
+                    'essential',
+                    'insights',
+                    'marketing',
+                    'preferences',
+                ],
+                policy_version: '1.0',
+            },
+        })
+        page.resolve({ consent_required: true })
+        await settle()
+        assert.equal(page.bannerVisible(), false)
+        assert.equal(page.consentLinkVisible(), true)
+
+        assert.equal(page.followConsentLink(), true)
+        assert.equal(page.bannerVisible(), true)
+        assert.equal(page.consentLinkVisible(), false)
+        assert.equal(page.focused(), 'banner')
+        assert.deepEqual(page.chosen(), [
+            'insights',
+            'marketing',
+            'preferences',
+        ])
+
+        page.clickConsent('reject')
+        await settle()
+        assert.equal(page.bannerVisible(), false)
+        assert.equal(page.consentLinkVisible(), true)
+        assert.equal(page.focused(), 'bar')
+        assert.deepEqual(
+            page.storedConsent().categories.includes('insights'),
+            false,
+        )
+        assert.deepEqual(page.storedKeys(), ['capell_insights_consent'])
+
+        const before = page.events().length
+        page.api.track({ type: 'custom', event_name: 'booked' })
+        page.api.flush()
+        assert.equal(page.events().length, before)
+    })
+}
+
+test('an acceptance the server did not take leaves the reopened bar open', async () => {
+    const page = browser({
+        consentPersistence: 'failed',
+        consent: {
+            status: 'rejected_non_essential',
+            categories: ['essential'],
+            policy_version: '1.0',
+        },
+    })
+    page.resolve({ consent_required: true })
+    await settle()
+    page.followConsentLink()
+    page.clickConsent('accept')
+    await settle()
+    assert.equal(page.bannerVisible(), true)
+})
+
+test('a link of the page itself opens the choice, and then the bar leaves none', async () => {
+    const page = browser({ ownConsentLink: true })
+    page.resolve({ consent_required: true })
+    await settle()
+    page.clickConsent('accept')
+    await settle()
+    assert.equal(page.consentLinkVisible(), false)
+
+    assert.equal(page.followConsentLink('footer'), true)
+    assert.equal(page.bannerVisible(), true)
+    page.pressEscape()
+    assert.equal(page.bannerVisible(), false)
+    assert.equal(page.focused(), 'footer')
+    assert.equal(page.storedConsent().status, 'accepted_all')
+})
+
+test('the address opens the choice where nobody has to be asked, once', async () => {
+    const page = browser({ hash: '#cookie-choices' })
+    assert.equal(page.hash(), '')
+    page.resolve({ consent_required: false })
+    await settle()
+    assert.equal(page.bannerVisible(), true)
+    page.clickConsent('reject')
+    await settle()
+    assert.equal(page.bannerVisible(), false)
+})
+
+test('the bar cannot be left without an answer while one is needed', async () => {
+    const page = browser()
+    page.resolve({ consent_required: true })
+    await settle()
+    page.pressEscape()
+    assert.equal(page.bannerVisible(), true)
+})
+
+test('the address opens the choice of Privacy Centre where that asks', async () => {
+    let opened = 0
+    const page = browser({
+        capellPrivacy: { allows: () => true, open: () => opened++ },
+    })
+    page.resolve({ consent_required: true })
+    await settle()
+    assert.equal(page.consentLinkVisible(), false)
+    assert.equal(page.followConsentLink('footer'), true)
+    assert.equal(opened, 1)
+    assert.equal(page.bannerVisible(), false)
+})
+
+test('an answer that arrives after a refusal gives the browser no visit again', async () => {
+    const page = browser({
+        eventsResponse: () => ({ visit_id: 'late-visit' }),
+    })
+    page.resolve({ consent_required: true })
+    await settle()
+    page.clickConsent('accept')
+    await settle()
+    page.api.track({ type: 'custom', event_name: 'booked' })
+    page.api.flush()
+    page.clickConsent('reject')
+    await settle()
+    assert.deepEqual(page.storedKeys(), ['capell_insights_consent'])
 })

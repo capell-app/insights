@@ -153,7 +153,8 @@ final class BuildPopularPagesQueryAction
             && $window->endsAt->isEndOfDay()
             && ! $window->endsAt->lessThan($window->startsAt);
 
-        if (! $isDailyWindow) {
+        // The daily totals are added up at night, so a report that reaches today counts the visits.
+        if (! $isDailyWindow || $window->endsAt->toDateString() >= now()->toDateString()) {
             return false;
         }
 

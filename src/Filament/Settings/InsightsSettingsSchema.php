@@ -35,6 +35,9 @@ final class InsightsSettingsSchema implements HasSchema
                     Toggle::make('require_consent_for_all_regions')
                         ->label(__('capell-insights::settings.require_consent_for_all_regions'))
                         ->helperText(__('capell-insights::settings.recommended_privacy')),
+                    Toggle::make('show_page_views_above_lists')
+                        ->label(__('capell-insights::settings.show_page_views_above_lists'))
+                        ->helperText(__('capell-insights::settings.show_page_views_above_lists_helper')),
                     Section::make(__('capell-insights::settings.advanced'))
                         ->key('advanced', isInheritable: false)
                         ->columnSpanFull()

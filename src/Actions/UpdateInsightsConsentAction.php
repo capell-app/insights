@@ -68,6 +68,18 @@ final class UpdateInsightsConsentAction
             $visit->forceFill(['country_code' => null, 'device_type' => null]);
         }
 
+        // A first decision that refuses is kept as a decision only: the page the visitor opened and
+        // the campaign or link that sent them are part of the measuring they said no to.
+        if (! $data->insights && $visit->wasRecentlyCreated) {
+            $visit->forceFill([
+                'landing_url' => '',
+                'referrer_url' => null,
+                'utm_source' => null,
+                'utm_medium' => null,
+                'utm_campaign' => null,
+            ]);
+        }
+
         // The decision is always kept as proof of consent, but a request the events endpoint
         // ignores (an ignored address, a bot or headless browser, a prefetch) never records an
         // event, so its visit carries no measurement weight and is not counted as a visitor.
@@ -77,7 +89,12 @@ final class UpdateInsightsConsentAction
 
         $visit->save();
 
-        Cookie::queue(RecordInsightsEventsAction::VISIT_COOKIE, $visit->uuid, 60 * 24 * 365);
+        // A browser that refuses is given no visit to remember, and lets go of one it still names.
+        if ($data->insights) {
+            Cookie::queue(RecordInsightsEventsAction::VISIT_COOKIE, $visit->uuid, 60 * 24 * 365);
+        } elseif ($request->cookies->has(RecordInsightsEventsAction::VISIT_COOKIE)) {
+            Cookie::queue(Cookie::forget(RecordInsightsEventsAction::VISIT_COOKIE));
+        }
 
         $consent->load('visit');
 
